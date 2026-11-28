@@ -40,6 +40,8 @@ import com.metrolist.shared.ui.navigation.AlbumArtworkRole
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.albumArtworkTransition
 import com.metrolist.shared.ui.navigation.navigationPageSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
 import org.jetbrains.compose.resources.pluralStringResource
 
 @Composable
@@ -72,10 +74,11 @@ fun AlbumHeader(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
         Text(
             text = artistLinksText(album.artists, onArtistClick) ?: AnnotatedString(""),
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (liquidGlassEnabled) liquidGlassContentColor().copy(alpha = 0.80f) else MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

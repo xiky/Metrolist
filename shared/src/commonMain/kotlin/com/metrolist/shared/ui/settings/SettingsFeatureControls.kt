@@ -84,6 +84,9 @@ import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.theme.themeColorScheme
 import org.jetbrains.compose.resources.stringResource
@@ -589,6 +592,8 @@ fun SettingsMainSwitch(
     enabled: Boolean = true,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val interactionSource = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -604,8 +609,13 @@ fun SettingsMainSwitch(
                 .fillMaxWidth()
                 .height(height)
                 .clip(CircleShape)
-                .background(if (checked) colors.primaryContainer else colors.settingsRowContainerColor())
-                .focusOutline(CircleShape)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = checked)
+                    } else {
+                        Modifier.background(if (checked) colors.primaryContainer else colors.settingsRowContainerColor())
+                    },
+                ).focusOutline(CircleShape)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
@@ -620,13 +630,19 @@ fun SettingsMainSwitch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(23.dp),
     ) {
+        val textColor =
+            when {
+                liquidGlassEnabled -> glassContentColor
+                checked -> colors.onPrimaryContainer
+                else -> colors.onSurface
+            }
         Text(
             title,
             modifier = Modifier.weight(1f).singleLineMarquee(),
             maxLines = 1,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium,
-            color = (if (checked) colors.onPrimaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.38f),
+            color = textColor.copy(alpha = if (enabled) 1f else 0.38f),
         )
         ExpressiveSwitch(
             checked = checked,

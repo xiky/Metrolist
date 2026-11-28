@@ -38,6 +38,8 @@ import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.NavigationPopupOrigin
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.resetPopupSource
+import com.metrolist.shared.ui.theme.ApplyLiquidGlassDialogWindowEffect
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.window.Dialog as PlatformDialog
@@ -168,7 +170,9 @@ fun Dialog(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     PlatformDialog(onDismissRequest, properties) {
+        ApplyLiquidGlassDialogWindowEffect(enabled = liquidGlassEnabled)
         CompositionLocalProvider(LocalDensity provides density) {
             Box(Modifier.popupMotion()) { content() }
         }

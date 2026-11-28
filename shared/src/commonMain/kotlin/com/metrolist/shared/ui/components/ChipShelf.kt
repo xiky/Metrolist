@@ -11,16 +11,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -138,23 +144,44 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassShape = CircleShape
     ToggleButton(
         checked = selected,
         onCheckedChange = { onClick() },
         enabled = enabled,
-        shapes = ToggleButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
+        shapes =
+            if (liquidGlassEnabled) {
+                ToggleButtonShapes(shape = glassShape, pressedShape = glassShape, checkedShape = glassShape)
+            } else {
+                ToggleButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight)
+            },
         colors =
             ToggleButtonDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onSurface,
+                checkedContainerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+                checkedContentColor =
+                    if (liquidGlassEnabled) {
+                        liquidGlassContentColor()
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
             ),
         contentPadding = ButtonDefaults.ExtraSmallContentPadding,
         modifier =
             modifier
                 .height(ButtonDefaults.ExtraSmallContainerHeight)
-                .tvFocusHighlight(ToggleButtonDefaults.shape)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(
+                            shape = glassShape,
+                            selected = selected,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).tvFocusHighlight(if (liquidGlassEnabled) glassShape else ToggleButtonDefaults.shape)
                 .semantics { this.selected = selected },
     ) {
         label()

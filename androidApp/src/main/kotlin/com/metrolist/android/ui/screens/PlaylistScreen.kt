@@ -160,6 +160,7 @@ import com.metrolist.shared.ui.screens.PlaylistContent
 import com.metrolist.shared.ui.screens.playlistContentText
 import com.metrolist.shared.ui.screens.playlistOrderControlsText
 import com.metrolist.shared.ui.selection.rememberSelectionState
+import com.metrolist.shared.ui.theme.LiquidGlassActionIcon
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.ArtworkPrefetchWindow
@@ -662,7 +663,10 @@ fun PlaylistScreen(
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more))
+                            LiquidGlassActionIcon(
+                                imageVector = MetrolistIcons.Default.MoreVert,
+                                contentDescription = stringResource(Res.string.more),
+                            )
                         }
                     },
                     colors =
@@ -912,8 +916,8 @@ fun PlaylistScreen(
                                     onClick = { selectedSongForMenu = song },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
-                                    Icon(
-                                        MetrolistIcons.Default.MoreVert,
+                                    LiquidGlassActionIcon(
+                                        imageVector = MetrolistIcons.Default.MoreVert,
                                         contentDescription = stringResource(Res.string.more),
                                     )
                                 }

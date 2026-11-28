@@ -126,6 +126,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassModalContainerColor
+import com.metrolist.shared.ui.theme.liquidGlassRimBorder
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.utils.formatDuration
@@ -153,13 +156,20 @@ fun SleepTimerDialog(
     var expanded by rememberSaveable { mutableStateOf(true) }
     var resetSignal by remember { mutableIntStateOf(0) }
     val durationMs = sleepTimerDurationMs(hours, minutes)
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
 
     SleepTimerDialogWindow(onDismiss) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
+            color =
+                if (liquidGlassEnabled) {
+                    liquidGlassModalContainerColor()
+                } else {
+                    AlertDialogDefaults.containerColor
+                },
+            tonalElevation = if (liquidGlassEnabled) 0.dp else AlertDialogDefaults.TonalElevation,
+            border = if (liquidGlassEnabled) liquidGlassRimBorder() else null,
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),

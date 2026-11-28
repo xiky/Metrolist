@@ -135,6 +135,7 @@ import com.metrolist.shared.constants.LikedSongsCustomOrdersJsonKey
 import com.metrolist.shared.constants.LikedSongsOrderAccountKey
 import com.metrolist.shared.constants.LikedSongsOrderCustomizedKey
 import com.metrolist.shared.constants.LikedSongsRecencyJsonKey
+import com.metrolist.shared.constants.LiquidGlassSkinKey
 import com.metrolist.shared.constants.ListenBrainzApiUrlKey
 import com.metrolist.shared.constants.ListenTogetherEnabledKey
 import com.metrolist.shared.constants.ListenTogetherServerMetadataKey
@@ -366,7 +367,7 @@ class Settings(
     var iosCustomFontName by preference(IosCustomFontNameKey, "")
     var iosCustomFontRevision by preference(IosCustomFontRevisionKey, 0L)
     var animatedGradient by preference(true)
-    var appIcon by preference(AppIconKey, "ORIGINAL")
+    var appIcon by preference(AppIconKey, "LIQUID_GLASS")
     var enableHapticFeedback by preference(EnableHapticFeedbackKey, true)
 
     var appLayout by preference(AppLayout.EXPRESS)
@@ -440,6 +441,7 @@ class Settings(
     var slimNavBar by preference(SlimNavBarKey, false)
     var floatingNavBar by preference(FloatingNavBarKey, false)
     var floatingTopBar by preference(FloatingTopBarKey, false)
+    var liquidGlassSkin by preference(LiquidGlassSkinKey, true)
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)
 

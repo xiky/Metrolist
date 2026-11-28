@@ -25,12 +25,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -54,10 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -106,6 +110,9 @@ import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.HomeShelf
 import com.metrolist.shared.ui.screens.homeContentText
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.wrapped.WrappedHomeCard
@@ -403,6 +410,8 @@ fun HomeScreen(
                             bottom = floatingActionsBottomInset.value,
                         ),
             ) {
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                val glassIconColor = liquidGlassContentColor()
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -410,9 +419,23 @@ fun HomeScreen(
                 ) {
                     SmallFloatingActionButton(
                         onClick = onNavigateToRecognition,
-                        shape = RoundedCornerShape(8.dp),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier =
+                            if (liquidGlassEnabled) {
+                                Modifier
+                                    .shadow(8.dp, CircleShape)
+                                    .liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        shape = if (liquidGlassEnabled) CircleShape else RoundedCornerShape(8.dp),
+                        containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = if (liquidGlassEnabled) glassIconColor else MaterialTheme.colorScheme.onPrimaryContainer,
+                        elevation =
+                            if (liquidGlassEnabled) {
+                                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+                            } else {
+                                FloatingActionButtonDefaults.elevation()
+                            },
                     ) {
                         Icon(
                             imageVector = MetrolistIcons.Outlined.AudioCapture,
@@ -421,7 +444,23 @@ fun HomeScreen(
                     }
                     FloatingActionButton(
                         onClick = ::shuffleHomeContent,
-                        shape = RoundedCornerShape(12.dp),
+                        modifier =
+                            if (liquidGlassEnabled) {
+                                Modifier
+                                    .shadow(10.dp, CircleShape)
+                                    .liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        shape = if (liquidGlassEnabled) CircleShape else RoundedCornerShape(12.dp),
+                        containerColor = if (liquidGlassEnabled) Color.Transparent else FloatingActionButtonDefaults.containerColor,
+                        contentColor = if (liquidGlassEnabled) glassIconColor else MaterialTheme.colorScheme.onPrimaryContainer,
+                        elevation =
+                            if (liquidGlassEnabled) {
+                                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+                            } else {
+                                FloatingActionButtonDefaults.elevation()
+                            },
                     ) {
                         Icon(
                             imageVector = MetrolistIcons.Rounded.Shuffle,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -45,6 +47,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -174,12 +178,27 @@ actual fun PlayerConnectedButtonGroup(
 
     if (actions.isEmpty()) return
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     ButtonGroup(
         overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
         expandedRatio = 1f,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.height(touchTarget).playerControlBlend(),
+        modifier =
+            modifier
+                .height(touchTarget)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassSurface(
+                            shape = CircleShape,
+                            blurRadius = 12.dp,
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).playerControlBlend(),
     ) {
         actions.forEachIndexed { index, action ->
             customItem(
@@ -205,9 +224,19 @@ actual fun PlayerConnectedButtonGroup(
                             },
                         colors =
                             ToggleButtonDefaults.colors(
-                                containerColor = playerInactiveControlContainerColor(),
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                containerColor = if (liquidGlassEnabled) Color.Transparent else playerInactiveControlContainerColor(),
+                                contentColor =
+                                    if (liquidGlassEnabled) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    },
+                                checkedContainerColor =
+                                    if (liquidGlassEnabled) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
                                 checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                         modifier =

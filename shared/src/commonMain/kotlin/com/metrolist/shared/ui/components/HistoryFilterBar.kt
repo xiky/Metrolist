@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -39,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,7 +56,10 @@ import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
 import com.metrolist.shared.ui.theme.MdSpacing
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,9 +105,10 @@ fun HistoryFilterBar(
             }
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val searchBarColors =
         SearchBarDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
         )
 
     Column(
@@ -138,7 +144,16 @@ fun HistoryFilterBar(
                         colors = searchBarColors.inputFieldColors,
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 color = searchBarColors.containerColor,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
@@ -155,20 +170,48 @@ fun HistoryFilterBar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(Modifier.trackPressPosition { sortMenuOffset = it.round() }) {
+                    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                    val glassContentColor = liquidGlassContentColor()
+                    val leadingSortShape =
+                        RoundedCornerShape(
+                            topStart = 24.dp,
+                            bottomStart = 24.dp,
+                            topEnd = 4.dp,
+                            bottomEnd = 4.dp,
+                        )
+                    val trailingSortShape =
+                        RoundedCornerShape(
+                            topStart = 4.dp,
+                            bottomStart = 4.dp,
+                            topEnd = 24.dp,
+                            bottomEnd = 24.dp,
+                        )
+                    val sortButtonColors =
+                        if (liquidGlassEnabled) {
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = glassContentColor,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = glassContentColor.copy(alpha = 0.38f),
+                            )
+                        } else {
+                            ButtonDefaults.filledTonalButtonColors()
+                        }
                     SplitButtonLayout(
                         leadingButton = {
                             SplitButtonDefaults.TonalLeadingButton(
                                 onClick = { sortExpanded = true },
+                                colors = sortButtonColors,
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 24.dp,
-                                                bottomStart = 24.dp,
-                                                topEnd = 4.dp,
-                                                bottomEnd = 4.dp,
-                                            ),
-                                        ).menuAnchorSemantics(sortExpanded),
+                                        .then(
+                                            if (liquidGlassEnabled) {
+                                                Modifier.liquidGlassItemSurface(shape = leadingSortShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).tvFocusHighlight(leadingSortShape)
+                                        .menuAnchorSemantics(sortExpanded),
                             ) {
                                 Text(
                                     text = text.sortLabels.getValue(sort),
@@ -180,8 +223,13 @@ fun HistoryFilterBar(
                         },
                         trailingButton = {
                             SplitButtonDefaults.TrailingButton(
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                                elevation = ButtonDefaults.filledTonalButtonElevation(),
+                                colors = sortButtonColors,
+                                elevation =
+                                    if (liquidGlassEnabled) {
+                                        ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                    } else {
+                                        ButtonDefaults.filledTonalButtonElevation()
+                                    },
                                 onClick = {
                                     onSortDirectionChange(
                                         if (sortDirection ==
@@ -195,21 +243,14 @@ fun HistoryFilterBar(
                                 },
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ).clip(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ),
+                                        .then(
+                                            if (liquidGlassEnabled) {
+                                                Modifier.liquidGlassItemSurface(shape = trailingSortShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).tvFocusHighlight(trailingSortShape)
+                                        .clip(trailingSortShape),
                                 shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.SmallContainerHeight),
                             ) {
                                 val rotation by animateFloatAsState(

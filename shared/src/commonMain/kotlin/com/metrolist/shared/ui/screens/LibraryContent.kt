@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -144,6 +146,9 @@ import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.metrolist.shared.ui.player.staticConnectedTrailingButtonShapes
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -678,6 +683,33 @@ private fun LibraryHeader(
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
     val ascending = sorting.direction == SortDirection.ASCENDING
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
+    val leadingSortShape =
+        RoundedCornerShape(
+            topStart = 24.dp,
+            bottomStart = 24.dp,
+            topEnd = 4.dp,
+            bottomEnd = 4.dp,
+        )
+    val trailingSortShape =
+        RoundedCornerShape(
+            topStart = 4.dp,
+            bottomStart = 4.dp,
+            topEnd = 24.dp,
+            bottomEnd = 24.dp,
+        )
+    val sortButtonColors =
+        if (liquidGlassEnabled) {
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = Color.Transparent,
+                contentColor = glassContentColor,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = glassContentColor.copy(alpha = 0.38f),
+            )
+        } else {
+            ButtonDefaults.filledTonalButtonColors()
+        }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(
             options = LibraryFilter.entries.filterNot { it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts },
@@ -703,16 +735,17 @@ private fun LibraryHeader(
                         leadingButton = {
                             SplitButtonDefaults.TonalLeadingButton(
                                 onClick = { sortExpanded = true },
+                                colors = sortButtonColors,
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 24.dp,
-                                                bottomStart = 24.dp,
-                                                topEnd = 4.dp,
-                                                bottomEnd = 4.dp,
-                                            ),
-                                        ).menuAnchorSemantics(sortExpanded),
+                                        .then(
+                                            if (liquidGlassEnabled) {
+                                                Modifier.liquidGlassItemSurface(shape = leadingSortShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).tvFocusHighlight(leadingSortShape)
+                                        .menuAnchorSemantics(sortExpanded),
                             ) {
                                 Text(
                                     text = text.sortLabels.getValue(sortType),
@@ -724,8 +757,13 @@ private fun LibraryHeader(
                         },
                         trailingButton = {
                             SplitButtonDefaults.TrailingButton(
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                                elevation = ButtonDefaults.filledTonalButtonElevation(),
+                                colors = sortButtonColors,
+                                elevation =
+                                    if (liquidGlassEnabled) {
+                                        ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                    } else {
+                                        ButtonDefaults.filledTonalButtonElevation()
+                                    },
                                 onClick = {
                                     Settings.shared.setLibrarySorting(
                                         sortingFilter,
@@ -735,21 +773,14 @@ private fun LibraryHeader(
                                 enabled = sortType != LibrarySortType.MANUAL,
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ).clip(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ),
+                                        .then(
+                                            if (liquidGlassEnabled) {
+                                                Modifier.liquidGlassItemSurface(shape = trailingSortShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).tvFocusHighlight(trailingSortShape)
+                                        .clip(trailingSortShape),
                                 shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.MediumContainerHeight),
                             ) {
                                 val rotation by animateFloatAsState(
@@ -791,20 +822,29 @@ private fun LibraryHeader(
                 }
                 FilledTonalIconButton(
                     onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
+                    modifier =
+                        Modifier
+                            .size(40.dp)
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassItemSurface(shape = CircleShape, selected = isSearchOpen)
+                                } else {
+                                    Modifier
+                                },
+                            ).tvFocusHighlight(CircleShape),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
+                                when {
+                                    liquidGlassEnabled -> Color.Transparent
+                                    isSearchOpen -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> MaterialTheme.colorScheme.secondaryContainer
                                 },
                             contentColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                when {
+                                    liquidGlassEnabled -> glassContentColor
+                                    isSearchOpen -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    else -> MaterialTheme.colorScheme.onSecondaryContainer
                                 },
                         ),
                     shapes = IconButtonDefaults.shapes(),
@@ -819,7 +859,26 @@ private fun LibraryHeader(
                 Box(Modifier.trackPressPosition { gridSizeMenuOffset = it.round() }) {
                     FilledTonalIconButton(
                         onClick = { gridSizeExpanded = true },
-                        modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape).menuAnchorSemantics(gridSizeExpanded),
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .then(
+                                    if (liquidGlassEnabled) {
+                                        Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ).tvFocusHighlight(CircleShape)
+                                .menuAnchorSemantics(gridSizeExpanded),
+                        colors =
+                            if (liquidGlassEnabled) {
+                                IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = glassContentColor,
+                                )
+                            } else {
+                                IconButtonDefaults.filledTonalIconButtonColors()
+                            },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(MetrolistIcons.Outlined.Tune, contentDescription = stringResource(Res.string.display_density))
@@ -846,12 +905,34 @@ private fun LibraryHeader(
                         buttonGroupContent = {
                             val interactionSource = remember { MutableInteractionSource() }
                             val shapes = if (index == 0) staticConnectedLeadingButtonShapes() else staticConnectedTrailingButtonShapes()
+                            val checked = isGridView == grid
                             ToggleButton(
-                                checked = isGridView == grid,
+                                checked = checked,
                                 interactionSource = interactionSource,
                                 onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
+                                modifier =
+                                    Modifier
+                                        .size(40.dp)
+                                        .animateWidth(interactionSource, 12.dp)
+                                        .then(
+                                            if (liquidGlassEnabled) {
+                                                Modifier.liquidGlassItemSurface(shape = shapes.shape, selected = checked)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).tvFocusHighlight(shapes.shape),
                                 shapes = shapes,
+                                colors =
+                                    if (liquidGlassEnabled) {
+                                        ToggleButtonDefaults.colors(
+                                            containerColor = Color.Transparent,
+                                            contentColor = glassContentColor.copy(alpha = 0.62f),
+                                            checkedContainerColor = Color.Transparent,
+                                            checkedContentColor = glassContentColor,
+                                        )
+                                    } else {
+                                        ToggleButtonDefaults.colors()
+                                    },
                                 contentPadding = PaddingValues(0.dp),
                             ) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -936,11 +1017,20 @@ private fun AutoPlaylistBadge(
     label: String,
     modifier: Modifier,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val pillShape = RoundedCornerShape(50)
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier =
+            modifier.then(
+                if (liquidGlassEnabled) {
+                    Modifier.liquidGlassItemSurface(shape = pillShape, selected = true)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = pillShape,
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+        contentColor = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Text(
             label,
@@ -1208,10 +1298,11 @@ private fun libraryPlaytime(item: YTItem): Long? =
 
 @Composable
 private fun DownloadedCollectionIcon(modifier: Modifier = Modifier) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Icon(
         imageVector = SongStatusIcons.Downloaded,
         contentDescription = stringResource(Res.string.filter_downloaded),
-        tint = MaterialTheme.colorScheme.primary,
+        tint = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
         modifier = modifier.size(20.dp),
     )
 }

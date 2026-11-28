@@ -162,6 +162,7 @@ import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -635,12 +636,13 @@ internal fun MiniPlayerCard(
     val previousLabel = stringResource(Res.string.previous)
     val nextLabel = stringResource(Res.string.next)
     val isTv = LocalIsTv.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current && !useDesktopLayout && !isTv
     val artworkUrl = currentSong.previewThumbnailUrl
     val useBlurMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
+        !liquidGlassEnabled && Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
     val useGradientMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "GRADIENT" && artworkUrl != null
-    val useSolidBlackMiniPlayer = Settings.shared.miniPlayerBackgroundStyle == "SOLID_BLACK"
+        !liquidGlassEnabled && Settings.shared.miniPlayerBackgroundStyle == "GRADIENT" && artworkUrl != null
+    val useSolidBlackMiniPlayer = !liquidGlassEnabled && Settings.shared.miniPlayerBackgroundStyle == "SOLID_BLACK"
     val context = LocalContext.current
     var gradientColors by remember(artworkUrl) { mutableStateOf<List<Color>>(emptyList()) }
     LaunchedEffect(artworkUrl, useGradientMiniPlayer, active) {
@@ -657,7 +659,12 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor =
+        when {
+            liquidGlassEnabled -> Color.Transparent
+            useSolidBlackMiniPlayer -> Color.Black
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -740,10 +747,10 @@ internal fun MiniPlayerCard(
                         }
                 },
         cornerRadius = cornerRadius,
-        elevation = 8.dp,
+        elevation = if (liquidGlassEnabled) 0.dp else 8.dp,
         color = backgroundColor,
         border =
-            if (isModern) {
+            if (isModern && !liquidGlassEnabled) {
                 BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             } else {
                 null

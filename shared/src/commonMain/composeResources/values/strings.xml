@@ -1024,6 +1024,8 @@
     <string name="theme_palette_neutral">Neutral</string>
     <!-- Translators: Name of the app’s original icon in the icon picker. -->
     <string name="app_icon_original">Original</string>
+    <!-- Translators: Label for app icon liquid glass in the Android app. -->
+    <string name="app_icon_liquid_glass">Liquid Glass</string>
     <!-- Translators: Label for app icon arctic haze in the Android app. -->
     <string name="app_icon_arctic_haze">Arctic Haze</string>
     <!-- Translators: Label for app icon lavender leap in the Android app. -->
@@ -1146,6 +1148,10 @@
     <string name="appearance_floating_top_bar">Floating top bar</string>
     <!-- Translators: Supporting text beneath the floating top bar option in the Appearance settings. -->
     <string name="appearance_floating_top_bar_description">Show the top bar as separate floating rounded buttons instead of a bar attached to the top of the screen.</string>
+    <!-- Translators: Option label for the Liquid Glass skin in the Appearance settings. -->
+    <string name="appearance_liquid_glass_skin">Liquid Glass skin</string>
+    <!-- Translators: Supporting text beneath the Liquid Glass skin option in the Appearance settings. -->
+    <string name="appearance_liquid_glass_skin_description">Apply translucent refractive glass styling to the floating top bar, floating navigation bar, and mini player.</string>
     <!-- Translators: Option or section label for swipe song gesture in the Appearance settings. -->
     <string name="appearance_swipe_song_gesture">Swipe song gesture</string>
     <!-- Translators: Supporting text beneath the swipe song gesture option in the Appearance settings. -->

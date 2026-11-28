@@ -63,6 +63,8 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,14 +151,28 @@ fun VintageClassicControls(
         Spacer(Modifier.width(8.dp))
 
         val playPauseDescription = if (isPlaying) text.pause else text.play
+        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+        val playPauseShape = RoundedCornerShape(playPauseRoundness)
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
                     .size(buttonSize)
-                    .clip(RoundedCornerShape(playPauseRoundness))
-                    .background(buttonColor)
-                    .tvFocusHighlight(RoundedCornerShape(playPauseRoundness), color = onButtonColor)
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassSurface(
+                                shape = playPauseShape,
+                                blurRadius = 12.dp,
+                                refractionHeight = 14.dp,
+                                refractionAmount = 26.dp,
+                                emphasized = true,
+                                tintColor = buttonColor.copy(alpha = 0.62f),
+                            )
+                        } else {
+                            Modifier.clip(playPauseShape).background(buttonColor)
+                        },
+                    ).clip(playPauseShape)
+                    .tvFocusHighlight(playPauseShape, color = onButtonColor)
                     .then(
                         if (playPauseFocusRequester != null) Modifier.focusRequester(playPauseFocusRequester) else Modifier,
                     ).semantics { contentDescription = playPauseDescription }
@@ -420,6 +436,18 @@ private fun VintageBottomBarItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassModifier =
+        if (liquidGlassEnabled) {
+            Modifier.liquidGlassSurface(
+                shape = CircleShape,
+                blurRadius = 10.dp,
+                refractionHeight = 10.dp,
+                refractionAmount = 20.dp,
+            )
+        } else {
+            Modifier
+        }
     if (showLabel) {
         TextButton(
             onClick = onClick,
@@ -433,7 +461,7 @@ private fun VintageBottomBarItem(
                     horizontal = if (spec.showLabels) spec.itemPadding else 6.dp,
                     vertical = 8.dp,
                 ),
-            modifier = modifier.tvFocusHighlight(CircleShape),
+            modifier = modifier.then(glassModifier).tvFocusHighlight(CircleShape),
             shapes = ButtonDefaults.shapes(),
         ) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(VintageBottomBarIconSize))
@@ -454,7 +482,7 @@ private fun VintageBottomBarItem(
                     contentColor = contentColor,
                     disabledContentColor = contentColor.copy(alpha = 0.38f),
                 ),
-            modifier = modifier.tvFocusHighlight(CircleShape),
+            modifier = modifier.then(glassModifier).tvFocusHighlight(CircleShape),
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(24.dp))
@@ -474,6 +502,7 @@ fun VintageAudioVideoModeSwitcher(
     onVideoClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val capsuleShape = RoundedCornerShape(50)
     val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     val selectedColor = contentColor
@@ -483,8 +512,18 @@ fun VintageAudioVideoModeSwitcher(
             modifier
                 .width(96.dp)
                 .height(36.dp)
-                .clip(capsuleShape)
-                .background(trackColor)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassSurface(
+                            shape = capsuleShape,
+                            blurRadius = 10.dp,
+                            refractionHeight = 10.dp,
+                            refractionAmount = 20.dp,
+                        )
+                    } else {
+                        Modifier.clip(capsuleShape).background(trackColor)
+                    },
+                ).clip(capsuleShape)
                 .padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

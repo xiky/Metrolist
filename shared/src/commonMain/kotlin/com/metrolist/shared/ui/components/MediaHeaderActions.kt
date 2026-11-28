@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -80,6 +81,9 @@ import com.metrolist.shared.generated.resources.search_songs
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -130,9 +134,28 @@ fun InlineSearchRow(
                 ) {
                     Box(Modifier.weight(1f)) { orderControls?.invoke() }
                     if (onSearchToggle != null) {
+                        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                         FilledTonalIconButton(
                             onClick = onSearchToggle,
-                            modifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape),
+                            modifier =
+                                Modifier
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).focusRequester(searchButtonFocus)
+                                    .tvFocusHighlight(CircleShape),
+                            colors =
+                                if (liquidGlassEnabled) {
+                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = liquidGlassContentColor(),
+                                    )
+                                } else {
+                                    IconButtonDefaults.filledTonalIconButtonColors()
+                                },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.Default.Search, stringResource(Res.string.search_songs))
@@ -270,10 +293,21 @@ fun CompactSearchBar(
         }
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     Surface(
-        modifier = modifier.height(46.dp),
+        modifier =
+            modifier
+                .height(46.dp)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ),
         shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
     ) {
         Row(
             modifier =
@@ -285,7 +319,7 @@ fun CompactSearchBar(
             Icon(
                 imageVector = MetrolistIcons.Default.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -298,7 +332,12 @@ fun CompactSearchBar(
                         text = placeholder,
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        color =
+                            if (liquidGlassEnabled) {
+                                glassContentColor.copy(alpha = 0.56f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -308,9 +347,9 @@ fun CompactSearchBar(
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle =
                         MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
                         ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.primary),
                     modifier =
                         Modifier
                             .fillMaxWidth()

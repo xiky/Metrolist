@@ -58,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -156,6 +157,8 @@ import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaul
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.metrolist.android.App
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalListenTogetherManager
@@ -367,6 +370,9 @@ import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.toHomeSection
 import com.metrolist.shared.ui.settings.SettingsPageId
+import com.metrolist.shared.ui.theme.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
@@ -830,9 +836,11 @@ fun MetrolistApp(
                 }
             }
         val useNavigationRail = !navigationSuiteType.isNavigationBar
+        val liquidGlassEnabled =
+            Settings.shared.liquidGlassSkin && !useDesktopUi && !usesDirectionalNavigation
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
         val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
+            (Settings.shared.floatingNavBar || liquidGlassEnabled) && !useDesktopUi && !usesDirectionalNavigation &&
                 navigationSuiteType.isNavigationBar
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = isLandscape && isImeVisible
@@ -844,7 +852,7 @@ fun MetrolistApp(
         val shouldShowTopBar =
             navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
 
-        val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
+        val useFloatingTopBar = (Settings.shared.floatingTopBar || liquidGlassEnabled) && !hasDesktopCaption
         val topAppBarScrollBehavior = appBarScrollBehavior()
         val selectedRailFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
@@ -968,8 +976,18 @@ fun MetrolistApp(
         val overscrollFactory = LocalOverscrollFactory.current
 
         var tvAppHasFocus by remember { mutableStateOf(false) }
+        val liquidGlassSurfaceColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+        val hasWebViewRoute = currentRoute == Screen.Login || currentRoute == Screen.PlaylistImport
+        val allowLiquidGlassBackdrop = liquidGlassEnabled && !hasWebViewRoute
+        val liquidGlassBackdrop =
+            rememberLayerBackdrop {
+                drawRect(liquidGlassSurfaceColor)
+                drawContent()
+            }
         NavigationContentProvider(
             miniPlayerContentInset,
+            LocalLiquidGlassEnabled provides liquidGlassEnabled,
+            LocalLiquidGlassBackdrop provides if (allowLiquidGlassBackdrop) liquidGlassBackdrop else null,
             LocalTvAppHasFocus provides { tvAppHasFocus },
             LocalTvNavigationFocusFallback provides {
                 shouldShowNavigationBar && useNavigationRail &&
@@ -1665,177 +1683,185 @@ fun MetrolistApp(
                                         Box(
                                             Modifier
                                                 .fillMaxSize()
-                                                .consumeWindowInsets(scaffoldPadding)
+                                                .then(
+                                                    if (allowLiquidGlassBackdrop && !playerBottomSheetState.isSettledExpanded) {
+                                                        Modifier.layerBackdrop(liquidGlassBackdrop)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ).consumeWindowInsets(scaffoldPadding)
                                                 .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                         ) {
-                                            Box(
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxSize(),
-                                            ) {
+                                            CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
                                                 Box(
                                                     modifier =
                                                         Modifier
-                                                            .fillMaxSize()
-                                                            .then(
-                                                                if (!isAndroidTv) {
-                                                                    Modifier
-                                                                        .focusProperties { canFocus = !isPlayerExpanded }
-                                                                        .focusGroup()
-                                                                } else {
-                                                                    Modifier
-                                                                },
-                                                            ).focusRequester(contentFocusRequester)
-                                                            .focusRestorer()
-                                                            .then(
-                                                                if (useNavigationRail && shouldShowNavigationBar) {
-                                                                    Modifier.focusProperties {
-                                                                        onExit = {
-                                                                            if (requestedFocusDirection == directionToNavigationRail) {
-                                                                                selectedRailFocusRequester.requestFocus()
+                                                            .fillMaxSize(),
+                                                ) {
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .fillMaxSize()
+                                                                .then(
+                                                                    if (!isAndroidTv) {
+                                                                        Modifier
+                                                                            .focusProperties { canFocus = !isPlayerExpanded }
+                                                                            .focusGroup()
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                ).focusRequester(contentFocusRequester)
+                                                                .focusRestorer()
+                                                                .then(
+                                                                    if (useNavigationRail && shouldShowNavigationBar) {
+                                                                        Modifier.focusProperties {
+                                                                            onExit = {
+                                                                                if (requestedFocusDirection == directionToNavigationRail) {
+                                                                                    selectedRailFocusRequester.requestFocus()
+                                                                                }
                                                                             }
                                                                         }
-                                                                    }
-                                                                } else {
-                                                                    Modifier
-                                                                },
-                                                            ).focusGroup(),
-                                                ) {
-                                                    val navEntryProvider =
-                                                        remember(
-                                                            navigator,
-                                                            authManager,
-                                                            context,
-                                                            coroutineScope,
-                                                            floatingActionsBottomInset,
-                                                            homeScrollToTopEvents,
-                                                            libraryScrollToTopEvents,
-                                                            libraryViewModel,
-                                                        ) {
-                                                            getEntryProvider(
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                ).focusGroup(),
+                                                    ) {
+                                                        val navEntryProvider =
+                                                            remember(
                                                                 navigator,
                                                                 authManager,
                                                                 context,
                                                                 coroutineScope,
-                                                                { pendingSearchQuery },
-                                                                { pendingSearchQuery = null },
-                                                                { pendingRoomCode },
                                                                 floatingActionsBottomInset,
                                                                 homeScrollToTopEvents,
                                                                 libraryScrollToTopEvents,
                                                                 libraryViewModel,
-                                                                onSearchResultsVisible = { searchResultsVisible = it },
-                                                            )
-                                                        }
-                                                    CompositionLocalProvider(LocalHostDefaultProvider provides routeHostDefaults) {
-                                                        RootExitBackHandler(
-                                                            enabled = !navigator.canGoBack && !playerHandlesBack,
-                                                            onExit = onExitApp,
-                                                        )
-                                                        NavSharedTransitionLayout(Modifier.fillMaxSize(), Alignment.TopCenter) {
-                                                            val onBack: () -> Unit = {
-                                                                if (navigator.goBack() &&
-                                                                    !navigationState.topLevelRoute.isVisibleNavigationScreen()
-                                                                ) {
-                                                                    val target = resolveAndPersistStartupScreen()
-                                                                    navigationState.startRoute = target
-                                                                    navigator.navigate(target)
-                                                                }
-                                                            }
-                                                            val sceneState =
-                                                                rememberSceneState(
-                                                                    entries =
-                                                                        navigationState.toEntries(navEntryProvider) {
-                                                                            listOf(rememberDetailViewModelNavEntryDecorator())
-                                                                        },
-                                                                    sceneStrategies = remember { listOf(DialogSceneStrategy()) },
-                                                                    onBack = onBack,
+                                                            ) {
+                                                                getEntryProvider(
+                                                                    navigator,
+                                                                    authManager,
+                                                                    context,
+                                                                    coroutineScope,
+                                                                    { pendingSearchQuery },
+                                                                    { pendingSearchQuery = null },
+                                                                    { pendingRoomCode },
+                                                                    floatingActionsBottomInset,
+                                                                    homeScrollToTopEvents,
+                                                                    libraryScrollToTopEvents,
+                                                                    libraryViewModel,
+                                                                    onSearchResultsVisible = { searchResultsVisible = it },
                                                                 )
-                                                            val backState = rememberNavigationEventState(sceneState)
-                                                            val input = navigationState.containers.input
-                                                            val backInProgress =
-                                                                backState.transitionState is NavigationEventTransitionState.InProgress
-                                                            SideEffect {
-                                                                if (backInProgress) {
-                                                                    input.beginBack()
-                                                                } else {
-                                                                    input.reset()
-                                                                }
                                                             }
-                                                            NavigationBackHandler(
-                                                                sceneState = sceneState,
-                                                                state = backState,
-                                                                onBackCancelled = { input.cancelBack() },
-                                                                onBackCompleted = onBack,
+                                                        CompositionLocalProvider(LocalHostDefaultProvider provides routeHostDefaults) {
+                                                            RootExitBackHandler(
+                                                                enabled = !navigator.canGoBack && !playerHandlesBack,
+                                                                onExit = onExitApp,
                                                             )
-                                                            NavDisplay(
-                                                                sceneState = sceneState,
-                                                                navigationEventState = backState,
-                                                                modifier =
-                                                                    if (useDesktopUi) {
-                                                                        Modifier
-                                                                            .widthIn(
-                                                                                max = DesktopContentMaxWidth,
-                                                                            ).fillMaxSize()
+                                                            NavSharedTransitionLayout(Modifier.fillMaxSize(), Alignment.TopCenter) {
+                                                                val onBack: () -> Unit = {
+                                                                    if (navigator.goBack() &&
+                                                                        !navigationState.topLevelRoute.isVisibleNavigationScreen()
+                                                                    ) {
+                                                                        val target = resolveAndPersistStartupScreen()
+                                                                        navigationState.startRoute = target
+                                                                        navigator.navigate(target)
+                                                                    }
+                                                                }
+                                                                val sceneState =
+                                                                    rememberSceneState(
+                                                                        entries =
+                                                                            navigationState.toEntries(navEntryProvider) {
+                                                                                listOf(rememberDetailViewModelNavEntryDecorator())
+                                                                            },
+                                                                        sceneStrategies = remember { listOf(DialogSceneStrategy()) },
+                                                                        onBack = onBack,
+                                                                    )
+                                                                val backState = rememberNavigationEventState(sceneState)
+                                                                val input = navigationState.containers.input
+                                                                val backInProgress =
+                                                                    backState.transitionState is NavigationEventTransitionState.InProgress
+                                                                SideEffect {
+                                                                    if (backInProgress) {
+                                                                        input.beginBack()
                                                                     } else {
-                                                                        Modifier
+                                                                        input.reset()
+                                                                    }
+                                                                }
+                                                                NavigationBackHandler(
+                                                                    sceneState = sceneState,
+                                                                    state = backState,
+                                                                    onBackCancelled = { input.cancelBack() },
+                                                                    onBackCompleted = onBack,
+                                                                )
+                                                                NavDisplay(
+                                                                    sceneState = sceneState,
+                                                                    navigationEventState = backState,
+                                                                    modifier =
+                                                                        if (useDesktopUi) {
+                                                                            Modifier
+                                                                                .widthIn(
+                                                                                    max = DesktopContentMaxWidth,
+                                                                                ).fillMaxSize()
+                                                                        } else {
+                                                                            Modifier
+                                                                        },
+                                                                    transitionSpec = {
+                                                                        val source =
+                                                                            initialState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        val destination =
+                                                                            targetState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
                                                                     },
-                                                                transitionSpec = {
-                                                                    val source =
-                                                                        initialState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    val destination =
-                                                                        targetState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
-                                                                },
-                                                                popTransitionSpec = {
-                                                                    val source =
-                                                                        targetState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    val destination =
-                                                                        initialState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        isPop = true,
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
-                                                                },
-                                                                predictivePopTransitionSpec = {
-                                                                    val source =
-                                                                        targetState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    val destination =
-                                                                        initialState.entries.lastOrNull()?.metadata?.get(
-                                                                            NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
-                                                                    navigationMotion.predictiveBackTransition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        navigationState.containers.pageOrigin(destination),
-                                                                    )
-                                                                },
-                                                            )
+                                                                    popTransitionSpec = {
+                                                                        val source =
+                                                                            targetState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        val destination =
+                                                                            initialState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            isPop = true,
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    },
+                                                                    predictivePopTransitionSpec = {
+                                                                        val source =
+                                                                            targetState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        val destination =
+                                                                            initialState.entries.lastOrNull()?.metadata?.get(
+                                                                                NAVIGATION_ROUTE_METADATA_KEY,
+                                                                            ) as? Screen
+                                                                        navigationMotion.predictiveBackTransition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    },
+                                                                )
+                                                            }
                                                         }
                                                     }
-                                                }
 
-                                                installedReleaseNotes?.let { release ->
-                                                    ReleaseNotesSheet(
-                                                        release = release,
-                                                        onDismiss = {
-                                                            installedReleaseNotes = null
-                                                            AppUpdateManager.clearPendingRelease()
-                                                        },
-                                                    )
+                                                    installedReleaseNotes?.let { release ->
+                                                        ReleaseNotesSheet(
+                                                            release = release,
+                                                            onDismiss = {
+                                                                installedReleaseNotes = null
+                                                                AppUpdateManager.clearPendingRelease()
+                                                            },
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -1986,6 +2012,41 @@ fun MetrolistApp(
 
                     SnackbarHost(
                         hostState = snackbarHostState,
+                        snackbar = { data ->
+                            if (liquidGlassEnabled) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = 16.dp)
+                                            .liquidGlassSurface(
+                                                shape = CircleShape,
+                                                blurRadius = 14.dp,
+                                                refractionHeight = 12.dp,
+                                                refractionAmount = 24.dp,
+                                                emphasized = true,
+                                            ).padding(horizontal = 20.dp, vertical = 12.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Text(
+                                            text = data.visuals.message,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        data.visuals.actionLabel?.let { actionLabel ->
+                                            TextButton(onClick = { data.performAction() }) {
+                                                Text(actionLabel)
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                Snackbar(snackbarData = data)
+                            }
+                        },
                         modifier =
                             Modifier
                                 .align(

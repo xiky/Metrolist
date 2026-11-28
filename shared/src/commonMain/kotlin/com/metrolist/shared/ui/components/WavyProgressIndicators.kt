@@ -7,6 +7,8 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicatorDefaults
@@ -23,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
@@ -34,14 +39,22 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     MaterialContainedLoadingIndicator(
         modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
-        containerColor = containerColor,
-        indicatorColor = indicatorColor,
+            modifier
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = true)
+                    } else {
+                        Modifier
+                    },
+                ).semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        containerColor = if (liquidGlassEnabled) Color.Transparent else containerColor,
+        indicatorColor = if (liquidGlassEnabled) liquidGlassContentColor() else indicatorColor,
     )
 }
 
@@ -54,28 +67,61 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     MaterialContainedLoadingIndicator(
         progress = progress,
         modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
-        containerColor = containerColor,
-        indicatorColor = indicatorColor,
+            modifier
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = true)
+                    } else {
+                        Modifier
+                    },
+                ).semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        containerColor = if (liquidGlassEnabled) Color.Transparent else containerColor,
+        indicatorColor = if (liquidGlassEnabled) liquidGlassContentColor() else indicatorColor,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingScreen(
     modifier: Modifier = Modifier,
     label: String = stringResource(Res.string.loading),
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        ContainedLoadingIndicator(label = label)
+        if (liquidGlassEnabled) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(64.dp)
+                        .liquidGlassItemSurface(
+                            shape = CircleShape,
+                            selected = true,
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                MaterialContainedLoadingIndicator(
+                    modifier =
+                        Modifier.semantics {
+                            contentDescription = label
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                    containerColor = Color.Transparent,
+                    indicatorColor = liquidGlassContentColor(),
+                )
+            }
+        } else {
+            ContainedLoadingIndicator(label = label)
+        }
     }
 }
 

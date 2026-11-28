@@ -78,6 +78,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import org.jetbrains.compose.resources.stringResource
@@ -109,34 +112,54 @@ internal fun SettingsSearchField(
     var tvKeyboardRequested by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     Surface(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .focusOutline(CircleShape, focused = isFocused),
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = isFocused)
+                    } else {
+                        Modifier
+                    },
+                ).focusOutline(CircleShape, focused = isFocused),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(MetrolistIcons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                MetrolistIcons.Outlined.Search,
+                null,
+                tint = if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
                         searchLabel,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (liquidGlassEnabled) {
+                                glassContentColor.copy(alpha = 0.56f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     )
                 }
                 BasicTextField(
                     state = textFieldState,
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    textStyle =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            color = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
+                        ),
+                    cursorBrush = SolidColor(if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.primary),
                     interactionSource = interactionSource,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                     onKeyboardAction = { focusManager.clearFocus() },

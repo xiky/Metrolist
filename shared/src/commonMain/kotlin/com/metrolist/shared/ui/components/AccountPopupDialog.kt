@@ -23,6 +23,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
+import com.metrolist.shared.ui.theme.ApplyLiquidGlassDialogWindowEffect
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
 
 private val AccountPopupMaxWidth = 480.dp
 
@@ -88,6 +90,8 @@ fun AccountPopupDialog(
                         dismissOnClickOutside = true,
                     ),
             ) {
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                ApplyLiquidGlassDialogWindowEffect(enabled = liquidGlassEnabled)
                 CompositionLocalProvider(LocalDensity provides density) {
                     Box(
                         modifier =

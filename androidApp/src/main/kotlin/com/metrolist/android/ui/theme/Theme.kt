@@ -45,6 +45,7 @@ import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
+import com.metrolist.shared.ui.theme.liquidGlassNeutral
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.themeColorScheme
@@ -116,12 +117,13 @@ fun MetrolistTheme(
             }
         }
 
+    val liquidGlassNeutralTheme = Settings.shared.liquidGlassSkin && !isTv
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+        remember(baseColorScheme, pureBlack, darkTheme, liquidGlassNeutralTheme) {
+            when {
+                liquidGlassNeutralTheme -> baseColorScheme.liquidGlassNeutral(darkTheme = darkTheme, pureBlack = pureBlack)
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                else -> baseColorScheme
             }
         }
 

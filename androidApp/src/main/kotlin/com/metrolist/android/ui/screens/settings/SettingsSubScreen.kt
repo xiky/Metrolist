@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +72,9 @@ import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.rememberSettingsPageScrollBehavior
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +94,8 @@ fun SettingsSubScreen(
 ) {
     val scrollBehavior = rememberSettingsPageScrollBehavior(compactTopBar)
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
 
     Scaffold(
         modifier = scrollBehavior?.let { modifier.nestedScroll(it.nestedScrollConnection) } ?: modifier,
@@ -101,8 +107,25 @@ fun SettingsSubScreen(
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier =
+                                Modifier
+                                    .padding(start = if (liquidGlassEnabled) 8.dp else 0.dp)
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.back),
+                                tint = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     },
                     actions = actions,
@@ -117,11 +140,29 @@ fun SettingsSubScreen(
                         Text(
                             text = title,
                             fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+                            color = if (liquidGlassEnabled) glassContentColor else Color.Unspecified,
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier =
+                                Modifier
+                                    .padding(start = if (liquidGlassEnabled) 8.dp else 0.dp)
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.back),
+                                tint = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     },
                     actions = actions,
@@ -171,6 +212,13 @@ fun SettingsSubScreenGroup(
     titleColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val resolvedTitleColor =
+        if (liquidGlassEnabled && titleColor == MaterialTheme.colorScheme.primary) {
+            liquidGlassContentColor()
+        } else {
+            titleColor
+        }
     Column(
         modifier = Modifier.fillMaxWidth().focusGroup(),
     ) {
@@ -178,7 +226,7 @@ fun SettingsSubScreenGroup(
             Text(
                 text = if (isBeta) "$it ${stringResource(Res.string.beta_tag)}" else it,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                color = titleColor,
+                color = resolvedTitleColor,
                 modifier =
                     Modifier.padding(
                         bottom = if (description == null) 12.dp else 4.dp,
@@ -245,6 +293,8 @@ internal fun SettingsSubScreenItemRow(
     isLast: Boolean = false,
 ) {
     val isTv = LocalIsTv.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val shape = segmentedGroupShape(isFirst, isLast, isPressed)
@@ -266,9 +316,15 @@ internal fun SettingsSubScreenItemRow(
                     .focusProperties { canFocus = item.enabled && item.onClick != null }
                     .padding(horizontal = 16.dp)
                     .clip(shape)
-                    .background(
-                        color = backgroundColor,
-                        shape = shape,
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassItemSurface(shape = shape, selected = isPressed)
+                        } else {
+                            Modifier.background(
+                                color = backgroundColor,
+                                shape = shape,
+                            )
+                        },
                     ).tvFocusHighlight(shape)
                     .then(
                         if (item.checked != null) {
@@ -302,7 +358,14 @@ internal fun SettingsSubScreenItemRow(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = item.iconTint.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+                        tint =
+                            item.iconTint.takeOrElse {
+                                if (liquidGlassEnabled) {
+                                    glassContentColor.copy(alpha = 0.80f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            },
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -312,6 +375,13 @@ internal fun SettingsSubScreenItemRow(
             Column(
                 modifier = Modifier.weight(1f),
             ) {
+                val baseTitleColor = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface
+                val baseDescColor =
+                    if (liquidGlassEnabled) {
+                        glassContentColor.copy(alpha = 0.68f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 Text(
                     text = if (item.isBeta) "${item.title} ${stringResource(Res.string.beta_tag)}" else item.title,
                     style =
@@ -322,9 +392,9 @@ internal fun SettingsSubScreenItemRow(
                             letterSpacing = 0.15.sp,
                             color =
                                 if (!item.enabled) {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    baseTitleColor.copy(alpha = 0.38f)
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    baseTitleColor
                                 },
                         ),
                     maxLines = if (item.wrapTitle) Int.MAX_VALUE else 1,
@@ -343,9 +413,9 @@ internal fun SettingsSubScreenItemRow(
                                 letterSpacing = 0.4.sp,
                                 color =
                                     if (!item.enabled) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        baseDescColor.copy(alpha = 0.38f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        baseDescColor
                                     },
                             ),
                     )

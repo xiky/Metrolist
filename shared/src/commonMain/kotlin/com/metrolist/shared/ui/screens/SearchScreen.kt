@@ -82,6 +82,8 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.viewmodels.SearchViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -270,11 +272,17 @@ fun SearchBar(
         contentAlignment = Alignment.Center,
     ) {
         val isWide = maxWidth > 480.dp
+        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
 
         if (!isWide && !isTv) {
             val searchBarColors =
                 SearchBarDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor =
+                        if (liquidGlassEnabled) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
                 )
             Surface(
                 shape = SearchBarDefaults.inputFieldShape,
@@ -327,7 +335,16 @@ fun SearchBar(
                         colors = searchBarColors.inputFieldColors,
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 color = searchBarColors.containerColor,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
@@ -342,7 +359,13 @@ fun SearchBar(
                     Modifier
                         .fillMaxWidth()
                         .height(barHeight)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                            },
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(

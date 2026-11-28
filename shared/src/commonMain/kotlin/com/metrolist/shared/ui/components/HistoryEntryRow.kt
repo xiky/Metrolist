@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
@@ -47,6 +48,8 @@ import com.metrolist.shared.ui.menu.groupedMenuItemShapes
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import org.jetbrains.compose.resources.stringResource
 
 enum class HistoryEntryGroupPosition {
@@ -235,8 +238,26 @@ fun HistoryEntryRow(
                 }
             }
             onSongMenu?.takeUnless { isSelectMode || showInlineMenu }?.let { open ->
-                IconButton(modifier = Modifier.navigationPopupSource(), onClick = open, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                IconButton(
+                    modifier =
+                        Modifier
+                            .navigationPopupSource()
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.size(36.dp).liquidGlassItemSurface(shape = CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    onClick = open,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        MetrolistIcons.Default.MoreVert,
+                        stringResource(Res.string.more_options),
+                        modifier = if (liquidGlassEnabled) Modifier.size(20.dp) else Modifier,
+                    )
                 }
             }
         }

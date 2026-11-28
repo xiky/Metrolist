@@ -74,6 +74,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -147,8 +148,11 @@ import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -561,6 +565,7 @@ private fun RecentSectionTitle(
     text: SearchContentText,
     clearing: Boolean = false,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -569,7 +574,7 @@ private fun RecentSectionTitle(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
         if (clearing) {
@@ -710,11 +715,12 @@ private fun SearchSuggestionsList(
     ) {
         if (querySuggestions.isNotEmpty()) {
             item {
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.suggestions,
                         style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -741,11 +747,12 @@ private fun SearchSuggestionsList(
 
         if (recommendedItems.isNotEmpty()) {
             item {
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.recommended,
                         style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -1314,16 +1321,25 @@ private fun TopResultCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Spacer(Modifier.height(24.dp))
+                                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                                val glassContentColor = liquidGlassContentColor()
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Surface(
                                         onClick = { onShuffleClick(mainItem) },
                                         modifier =
                                             Modifier
                                                 .weight(1f)
-                                                .height(48.dp),
+                                                .height(48.dp)
+                                                .then(
+                                                    if (liquidGlassEnabled) {
+                                                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = true)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ),
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
+                                        contentColor = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onPrimary,
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -1611,6 +1627,8 @@ private fun TopResultCard(
                                     }
 
                                     if (isWide) {
+                                        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                                        val glassContentColor = liquidGlassContentColor()
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1619,10 +1637,24 @@ private fun TopResultCard(
                                             Surface(
                                                 onClick = onPlay,
                                                 enabled = podcastActions?.isLoading != true,
-                                                modifier = Modifier.height(40.dp),
+                                                modifier =
+                                                    Modifier
+                                                        .height(40.dp)
+                                                        .then(
+                                                            if (liquidGlassEnabled) {
+                                                                Modifier.liquidGlassItemSurface(shape = CircleShape, selected = true)
+                                                            } else {
+                                                                Modifier
+                                                            },
+                                                        ),
                                                 shape = RoundedCornerShape(100.dp),
-                                                color = MaterialTheme.colorScheme.primary,
-                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
+                                                contentColor =
+                                                    if (liquidGlassEnabled) {
+                                                        glassContentColor
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onPrimary
+                                                    },
                                             ) {
                                                 Row(
                                                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -1684,6 +1716,8 @@ private fun TopResultCard(
                             }
 
                             if (!isWide) {
+                                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+                                val glassContentColor = liquidGlassContentColor()
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1692,10 +1726,20 @@ private fun TopResultCard(
                                     Surface(
                                         onClick = onPlay,
                                         enabled = podcastActions?.isLoading != true,
-                                        modifier = Modifier.height(36.dp).weight(1f),
+                                        modifier =
+                                            Modifier
+                                                .height(36.dp)
+                                                .weight(1f)
+                                                .then(
+                                                    if (liquidGlassEnabled) {
+                                                        Modifier.liquidGlassItemSurface(shape = CircleShape, selected = true)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ),
                                         shape = RoundedCornerShape(100.dp),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
+                                        contentColor = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onPrimary,
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -2104,6 +2148,7 @@ private fun SectionHeader(
     modifier: Modifier = Modifier,
     isWide: Boolean = false,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
     val rowHeight = 64.dp
 
@@ -2118,7 +2163,7 @@ private fun SectionHeader(
         Text(
             text = title,
             style = titleStyle,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
             maxLines = 1,
         )
     }

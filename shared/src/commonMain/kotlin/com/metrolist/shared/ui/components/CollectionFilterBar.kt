@@ -43,6 +43,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +63,9 @@ import com.metrolist.shared.model.allowsReordering
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -124,11 +128,38 @@ fun CollectionFilterBar(
             }
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val searchBarColors =
         SearchBarDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
         )
     val filterScrollState = rememberScrollState()
+    val leadingSortShape =
+        RoundedCornerShape(
+            topStart = 24.dp,
+            bottomStart = 24.dp,
+            topEnd = 4.dp,
+            bottomEnd = 4.dp,
+        )
+    val trailingSortShape =
+        RoundedCornerShape(
+            topStart = 4.dp,
+            bottomStart = 4.dp,
+            topEnd = 24.dp,
+            bottomEnd = 24.dp,
+        )
+    val sortButtonColors =
+        if (liquidGlassEnabled) {
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = Color.Transparent,
+                contentColor = glassContentColor,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = glassContentColor.copy(alpha = 0.38f),
+            )
+        } else {
+            ButtonDefaults.filledTonalButtonColors()
+        }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -163,7 +194,16 @@ fun CollectionFilterBar(
                         colors = searchBarColors.inputFieldColors,
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 color = searchBarColors.containerColor,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
@@ -194,16 +234,17 @@ fun CollectionFilterBar(
                         SplitButtonDefaults.TonalLeadingButton(
                             onClick = { sortExpanded = true },
                             enabled = !reorderMode,
+                            colors = sortButtonColors,
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
-                                        RoundedCornerShape(
-                                            topStart = 24.dp,
-                                            bottomStart = 24.dp,
-                                            topEnd = 4.dp,
-                                            bottomEnd = 4.dp,
-                                        ),
-                                    ).menuAnchorSemantics(sortExpanded)
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = leadingSortShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).tvFocusHighlight(leadingSortShape)
+                                    .menuAnchorSemantics(sortExpanded)
                                     .semantics { contentDescription = text.sortOptions },
                         ) {
                             Text(
@@ -216,8 +257,13 @@ fun CollectionFilterBar(
                     },
                     trailingButton = {
                         SplitButtonDefaults.TrailingButton(
-                            colors = ButtonDefaults.filledTonalButtonColors(),
-                            elevation = ButtonDefaults.filledTonalButtonElevation(),
+                            colors = sortButtonColors,
+                            elevation =
+                                if (liquidGlassEnabled) {
+                                    ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                } else {
+                                    ButtonDefaults.filledTonalButtonElevation()
+                                },
                             onClick = {
                                 onSortDirectionChange(
                                     if (sortDirection ==
@@ -232,21 +278,14 @@ fun CollectionFilterBar(
                             enabled = !reorderMode && effectiveSort?.allowsReordering() != true,
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
-                                        RoundedCornerShape(
-                                            topStart = 4.dp,
-                                            bottomStart = 4.dp,
-                                            topEnd = 24.dp,
-                                            bottomEnd = 24.dp,
-                                        ),
-                                    ).clip(
-                                        RoundedCornerShape(
-                                            topStart = 4.dp,
-                                            bottomStart = 4.dp,
-                                            topEnd = 24.dp,
-                                            bottomEnd = 24.dp,
-                                        ),
-                                    ),
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = trailingSortShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).tvFocusHighlight(trailingSortShape)
+                                    .clip(trailingSortShape),
                             shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.SmallContainerHeight),
                         ) {
                             val rotation by animateFloatAsState(
@@ -287,21 +326,32 @@ fun CollectionFilterBar(
                 FilledTonalButton(
                     onClick = { onReorderModeChange(!reorderMode) },
                     enabled = reorderMode || effectiveSort?.allowsReordering() == true,
-                    modifier = Modifier.tvFocusHighlight(CircleShape).semantics { selected = reorderMode },
+                    modifier =
+                        Modifier
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassItemSurface(shape = CircleShape, selected = reorderMode)
+                                } else {
+                                    Modifier
+                                },
+                            ).tvFocusHighlight(CircleShape)
+                            .semantics { selected = reorderMode },
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
                             containerColor =
-                                if (reorderMode) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
+                                when {
+                                    liquidGlassEnabled -> Color.Transparent
+                                    reorderMode -> MaterialTheme.colorScheme.secondary
+                                    else -> MaterialTheme.colorScheme.secondaryContainer
                                 },
                             contentColor =
-                                if (reorderMode) {
-                                    MaterialTheme.colorScheme.onSecondary
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                when {
+                                    liquidGlassEnabled -> glassContentColor
+                                    reorderMode -> MaterialTheme.colorScheme.onSecondary
+                                    else -> MaterialTheme.colorScheme.onSecondaryContainer
                                 },
+                            disabledContainerColor = if (liquidGlassEnabled) Color.Transparent else Color.Unspecified,
+                            disabledContentColor = if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.38f) else Color.Unspecified,
                         ),
                     shapes = ButtonDefaults.shapes(),
                 ) {

@@ -94,6 +94,7 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.AlbumContent
 import com.metrolist.shared.ui.screens.albumContentText
 import com.metrolist.shared.ui.selection.rememberSelectionState
+import com.metrolist.shared.ui.theme.LiquidGlassActionIcon
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
@@ -282,7 +283,10 @@ fun AlbumScreen(
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_actions))
+                            LiquidGlassActionIcon(
+                                imageVector = MetrolistIcons.Default.MoreVert,
+                                contentDescription = stringResource(Res.string.more_actions),
+                            )
                         }
                     },
                     colors =
@@ -381,7 +385,10 @@ fun AlbumScreen(
                                             onClick = { selectedMenuSong = song },
                                             shapes = IconButtonDefaults.shapes(),
                                         ) {
-                                            Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                            LiquidGlassActionIcon(
+                                                imageVector = MetrolistIcons.Default.MoreVert,
+                                                contentDescription = stringResource(Res.string.more_options),
+                                            )
                                         }
                                     }
                                 }

@@ -87,6 +87,9 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -235,6 +238,9 @@ internal fun AccountMenuContent(
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
+    val accentTint = if (liquidGlassEnabled) glassContentColor else colorScheme.primary
     var showLogoutDialog by remember { mutableStateOf(false) }
     val showHistory = onNavigateToHistory != null
     val statisticsVisible = showStatistics && onNavigateToStatistics != null
@@ -270,8 +276,13 @@ internal fun AccountMenuContent(
                         .heightIn(min = 48.dp)
                         .then(focusModifier(tokenShape))
                         .clip(tokenShape)
-                        .background(colorScheme.surfaceContainer)
-                        .clickable(interactionSource = tokenInteraction, indication = ripple(), role = Role.Button) {
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = tokenShape, selected = tokenPressed)
+                            } else {
+                                Modifier.background(colorScheme.surfaceContainer)
+                            },
+                        ).clickable(interactionSource = tokenInteraction, indication = ripple(), role = Role.Button) {
                             onDismiss(onTokenLogin)
                         }.padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -280,7 +291,7 @@ internal fun AccountMenuContent(
                 Icon(
                     MetrolistIcons.Outlined.Token,
                     contentDescription = null,
-                    tint = colorScheme.onSurfaceVariant,
+                    tint = if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.72f) else colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
@@ -288,7 +299,7 @@ internal fun AccountMenuContent(
                         if (isSignedIn) Res.string.account_login_with_token_hint else Res.string.account_login_with_token,
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant,
+                    color = if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.72f) else colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -300,7 +311,7 @@ internal fun AccountMenuContent(
                         title = stringResource(Res.string.menu_history),
                         icon = MetrolistIcons.Filled.MusicHistory,
                         iconSize = 28.dp,
-                        iconTint = colorScheme.primary,
+                        iconTint = accentTint,
                         trailingContent = null,
                         first = true,
                         last = !statisticsVisible,
@@ -315,7 +326,7 @@ internal fun AccountMenuContent(
                         title = stringResource(Res.string.statistics),
                         icon = MetrolistIcons.Filled.SsidChart,
                         iconSize = 28.dp,
-                        iconTint = colorScheme.primary,
+                        iconTint = accentTint,
                         trailingContent = null,
                         first = !showHistory,
                         last = true,
@@ -334,7 +345,7 @@ internal fun AccountMenuContent(
                     title = stringResource(Res.string.integrations),
                     icon = MetrolistIcons.Outlined.Api,
                     iconSize = 28.dp,
-                    iconTint = colorScheme.primary,
+                    iconTint = accentTint,
                     trailingContent = null,
                     first = true,
                     last = false,
@@ -348,7 +359,7 @@ internal fun AccountMenuContent(
                 title = stringResource(Res.string.settings),
                 icon = MetrolistIcons.Outlined.Settings,
                 iconSize = 28.dp,
-                iconTint = colorScheme.primary,
+                iconTint = accentTint,
                 trailingContent = null,
                 first = !showIntegrations,
                 last = true,
@@ -369,7 +380,7 @@ internal fun AccountMenuContent(
             Text(
                 stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
                 style = MaterialTheme.typography.labelLarge,
-                color = colorScheme.primary,
+                color = accentTint,
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -462,6 +473,8 @@ private fun AccountMenuHero(
     focusModifier: @Composable (Shape) -> Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val heroShape = segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
     val avatarShape = MaterialShapes.Cookie9Sided.toPolygonShape()
     val reveal = remember { Animatable(0f) }
@@ -490,8 +503,13 @@ private fun AccountMenuHero(
                 .fillMaxWidth()
                 .then(focusModifier(heroShape))
                 .clip(heroShape)
-                .background(colorScheme.surfaceContainer)
-                .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = heroShape, selected = pressed)
+                    } else {
+                        Modifier.background(colorScheme.surfaceContainer)
+                    },
+                ).clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (isSignedIn) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -513,7 +531,18 @@ private fun AccountMenuHero(
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize().clip(avatarShape).background(colorScheme.primary))
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(avatarShape)
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassItemSurface(shape = avatarShape, selected = true)
+                        } else {
+                            Modifier.background(colorScheme.primary)
+                        },
+                    ),
+            )
             if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
                 AsyncImage(
                     url = accountImageUrl,
@@ -524,7 +553,7 @@ private fun AccountMenuHero(
                 Icon(
                     MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = null,
-                    tint = colorScheme.onPrimary,
+                    tint = if (liquidGlassEnabled) glassContentColor else colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp),
                 )
             }

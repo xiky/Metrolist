@@ -80,6 +80,8 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -256,6 +258,7 @@ internal fun PlayerBottomControls(
                     }
                 }
 
+                val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                 FilledTonalIconButton(
                     onClick = {
                         hapticManager.perform(HapticEvent.PRESS)
@@ -265,13 +268,29 @@ internal fun PlayerBottomControls(
                     modifier =
                         Modifier
                             .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassSurface(
+                                        shape = CircleShape,
+                                        blurRadius = 12.dp,
+                                        refractionHeight = 12.dp,
+                                        refractionAmount = 22.dp,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ).focusedPlayerBorder(CircleShape)
                             .navigationPopupSource()
                             .playerControlBlend(),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            containerColor = if (liquidGlassEnabled) Color.Transparent else playerInactiveControlContainerColor(),
+                            contentColor =
+                                if (liquidGlassEnabled) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
                         ),
                 ) {
                     Icon(

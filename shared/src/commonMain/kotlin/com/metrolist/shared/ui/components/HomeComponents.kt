@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -35,6 +37,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,12 +50,17 @@ fun GenreCard(
     shape: Shape,
     modifier: Modifier = Modifier,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Surface(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
+        modifier =
+            modifier
+                .height(52.dp)
+                .then(if (liquidGlassEnabled) Modifier.liquidGlassItemSurface(shape = shape) else Modifier),
         shape = shape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        tonalElevation = 1.dp,
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onSecondaryContainer,
+        tonalElevation = if (liquidGlassEnabled) 0.dp else 1.dp,
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -133,23 +143,25 @@ fun SectionTitle(
                 )
             }
 
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
             Text(
                 text = title,
                 style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
             )
         }
 
         if (onClick != null) {
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (showSeeAllLabel && seeAllLabel != null) {
                     Text(
                         text = seeAllLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -185,9 +197,19 @@ private fun SectionActionButton(
     onClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val boxSize = if (isWide) 56.dp else 48.dp
     val surfaceSize = Modifier.size(40.dp, 32.dp)
     val iconSize = 20.dp
+    val pillShape = if (liquidGlassEnabled) CircleShape else RoundedCornerShape(100.dp)
+    val pillModifier =
+        if (liquidGlassEnabled) {
+            surfaceSize.liquidGlassItemSurface(shape = CircleShape)
+        } else {
+            surfaceSize
+        }
+    val pillColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary
+    val iconTint = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onPrimary
 
     Box(
         modifier = Modifier.size(boxSize),
@@ -198,24 +220,24 @@ private fun SectionActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = iconTint,
                     modifier = Modifier.size(iconSize),
                 )
             }
         }
         if (onClick != null) {
             Surface(
-                modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                modifier = pillModifier,
+                shape = pillShape,
+                color = pillColor,
                 onClick = onClick,
                 content = content,
             )
         } else {
             Surface(
-                modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                modifier = pillModifier,
+                shape = pillShape,
+                color = pillColor,
                 content = content,
             )
         }

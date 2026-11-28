@@ -120,6 +120,7 @@ import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberAlbumArtworkSource
+import com.metrolist.shared.ui.theme.LiquidGlassActionIcon
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
 import com.metrolist.shared.ui.theme.uiEnhanced
@@ -410,9 +411,13 @@ fun SongListItem(
         if (trailingContent != null) {
             trailingContent()
         } else {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
+            IconButton(
+                modifier = Modifier.navigationPopupSource(),
+                onClick = onShowMenu,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                LiquidGlassActionIcon(
+                    imageVector = MetrolistIcons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.more_options),
                     tint = if (isCurrent) contentColor else LocalContentColor.current,
                 )
@@ -959,9 +964,13 @@ fun YTListItem(
         if (trailingContent != null) {
             trailingContent()
         } else if (onShowMenu != null) {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
+            IconButton(
+                modifier = Modifier.navigationPopupSource(),
+                onClick = onShowMenu,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                LiquidGlassActionIcon(
+                    imageVector = MetrolistIcons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.more_options),
                     tint = if (currentSong) contentColor else LocalContentColor.current,
                 )

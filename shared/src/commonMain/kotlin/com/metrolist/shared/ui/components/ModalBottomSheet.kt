@@ -59,7 +59,11 @@ import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.blockInput
+import com.metrolist.shared.ui.theme.ApplyLiquidGlassDialogWindowEffect
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassModalContainerColor
+import com.metrolist.shared.ui.theme.liquidGlassRimBorder
 import com.metrolist.shared.ui.utils.mouseWheelScroll
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -148,14 +152,20 @@ fun ModalBottomSheet(
     val visible = requestedVisible && sheetState.anchorsState.targetValue != SheetValue.Hidden
     val scrimAlpha by animateFloatAsState(if (visible) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
     val containers = LocalNavigationContainerState.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val effectiveContainerColor = if (liquidGlassEnabled) liquidGlassModalContainerColor() else containerColor
+    val effectiveContentColor = if (liquidGlassEnabled) MaterialTheme.colorScheme.onSurface else contentColor
+    val effectiveScrimColor = if (liquidGlassEnabled) Color.Black.copy(alpha = 0.24f) else scrimColor
+    val effectiveBorder = if (liquidGlassEnabled) liquidGlassRimBorder() else null
     remember { containers?.takePopupSource() }
-    ModalSheetDialog(onDismissRequest = dismissSheet, properties = properties, contentColor = contentColor) { backProgress ->
+    ModalSheetDialog(onDismissRequest = dismissSheet, properties = properties, contentColor = effectiveContentColor) { backProgress ->
+        ApplyLiquidGlassDialogWindowEffect(enabled = liquidGlassEnabled)
         CompositionLocalProvider(LocalDensity provides density) {
             Box(Modifier.fillMaxSize().blockInput(!requestedVisible || !sheetState.acceptsInput)) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(scrimColor.copy(alpha = scrimColor.alpha * scrimAlpha))
+                        .background(effectiveScrimColor.copy(alpha = effectiveScrimColor.alpha * scrimAlpha))
                         .semantics { contentDescription = dismissLabel }
                         .then(
                             if (properties.shouldDismissOnClickOutside) {
@@ -218,9 +228,10 @@ fun ModalBottomSheet(
                                         }
                                     },
                             shape = shape,
-                            color = containerColor,
-                            contentColor = contentColor,
-                            tonalElevation = tonalElevation,
+                            color = effectiveContainerColor,
+                            contentColor = effectiveContentColor,
+                            tonalElevation = if (liquidGlassEnabled) 0.dp else tonalElevation,
+                            border = effectiveBorder,
                         ) {
                             Column(
                                 Modifier

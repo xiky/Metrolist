@@ -119,6 +119,9 @@ import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -354,8 +357,9 @@ private fun SpeedDialPageIndicator(pagerState: PagerState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val pageCount = pagerState.pageCount
-        val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-        val activeColor = MaterialTheme.colorScheme.primary
+        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+        val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        val activeColor = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary
         Canvas(Modifier.size(width = 12.dp * pageCount - 6.dp, height = 6.dp)) {
             val dot = size.height
             val pitch = dot * 2
@@ -546,6 +550,7 @@ private fun Dice(
         }
     val surpriseLabel = stringResource(Res.string.speed_dial_surprise_action)
     val loadingLabel = stringResource(Res.string.loading)
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
 
     Box(
         modifier =
@@ -553,8 +558,13 @@ private fun Dice(
                 .onSizeChanged { diceWidthPx = it.width }
                 .navigationPopupSource(shape)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .focusedItemBorder(shape)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = shape)
+                    } else {
+                        Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                    },
+                ).focusedItemBorder(shape)
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)) &&
@@ -595,7 +605,7 @@ private fun Dice(
             DiceFace(
                 face = diceFace,
                 modifier = Modifier.fillMaxSize(),
-                dotColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                dotColor = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
     }

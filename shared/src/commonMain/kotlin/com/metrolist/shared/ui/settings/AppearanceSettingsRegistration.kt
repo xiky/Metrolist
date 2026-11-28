@@ -467,6 +467,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         description = stringResource(Res.string.appearance_floating_top_bar_description),
                         checked = settings.floatingTopBar,
                     ) { settings.floatingTopBar = it }
+                    switch(
+                        id = "liquidGlassSkin",
+                        title = stringResource(Res.string.appearance_liquid_glass_skin),
+                        description = stringResource(Res.string.appearance_liquid_glass_skin_description),
+                        checked = settings.liquidGlassSkin,
+                    ) { settings.liquidGlassSkin = it }
                 }
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(

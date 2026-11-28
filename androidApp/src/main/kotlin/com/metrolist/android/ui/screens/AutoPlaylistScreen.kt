@@ -187,6 +187,7 @@ import com.metrolist.shared.ui.screens.playlistContentText
 import com.metrolist.shared.ui.screens.playlistOrderControlsText
 import com.metrolist.shared.ui.selection.rememberSelectionState
 import com.metrolist.shared.ui.settings.StorageConfirmationDialog
+import com.metrolist.shared.ui.theme.LiquidGlassActionIcon
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.valentinilk.shimmer.shimmer
 import io.ktor.utils.io.jvm.javaio.toByteReadChannel
@@ -788,7 +789,7 @@ fun AutoPlaylistScreen(
                                                 .semantics { contentDescription = uploadingDescription },
                                     )
                                 } else {
-                                    Icon(
+                                    LiquidGlassActionIcon(
                                         imageVector =
                                             when (currentType) {
                                                 "downloaded", "cached" -> MetrolistIcons.Outlined.Delete
@@ -911,7 +912,10 @@ fun AutoPlaylistScreen(
                                     onClick = { selectedMenuSong = song },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
-                                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more))
+                                    LiquidGlassActionIcon(
+                                        imageVector = MetrolistIcons.Default.MoreVert,
+                                        contentDescription = stringResource(Res.string.more),
+                                    )
                                 }
                             }
                         }

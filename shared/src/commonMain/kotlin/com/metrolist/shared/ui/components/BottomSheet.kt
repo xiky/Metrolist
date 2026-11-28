@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,12 +77,16 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
+import com.metrolist.shared.ui.theme.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.theme.uiEnhanced
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private object HiddenSheetContentShape : Shape {
     override fun createOutline(
@@ -216,6 +222,9 @@ fun BottomSheet(
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val liquidGlassBackdrop = LocalLiquidGlassBackdrop.current
+    val useLiquidGlassMiniPlayer = morphCollapsedContainer && liquidGlassEnabled && liquidGlassBackdrop != null
     val expandedAlpha = if (morphCollapsedContainer) motion::expandedAlpha else contentAlpha
     val miniPlayerAlpha = if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
 
@@ -340,7 +349,14 @@ fun BottomSheet(
                                 collapsedHeaderHeightPx = collapsedHeaderHeight.toPx(),
                             )
                         }
-                    shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
+                    shadowElevation =
+                        if (useLiquidGlassMiniPlayer) {
+                            0f
+                        } else if (style != null) {
+                            style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f)
+                        } else {
+                            0f
+                        }
                     clip = true
                 }.onGloballyPositioned { container?.coordinates = it }
                 .drawWithContent {
@@ -358,8 +374,15 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
-                        drawOutline(outline, color)
+                        if (useLiquidGlassMiniPlayer && bounds != null && style != null) {
+                            val expandedFillAlpha = ((progress - 0.04f) / 0.24f).coerceIn(0f, 1f)
+                            if (expandedFillAlpha > 0f) {
+                                drawOutline(outline, expandedColor.copy(alpha = expandedFillAlpha))
+                            }
+                        } else {
+                            val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
+                            drawOutline(outline, color)
+                        }
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
@@ -368,6 +391,41 @@ fun BottomSheet(
                     }
                 }.then(if (state.isCollapsed && !isDraggableWhenCollapsed) Modifier else dragGestureModifier),
     ) {
+        val glassBounds = container?.bounds
+        val glassStyle = container?.style
+        if (useLiquidGlassMiniPlayer && !state.isDismissed && glassBounds != null && glassStyle != null && state.progress < 0.30f) {
+            val progress = state.progress.coerceIn(0f, 1f)
+            val glassAlpha = (1f - progress / 0.28f).coerceIn(0f, 1f)
+            val glassCornerRadius = glassStyle.cornerRadius * (1f - progress)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .layout { measurable, constraints ->
+                            val rect =
+                                playerSheetBounds(
+                                    glassBounds,
+                                    Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                                    progress,
+                                )
+                            val width = rect.width.roundToInt().coerceAtLeast(0)
+                            val height = rect.height.roundToInt().coerceAtLeast(0)
+                            val placeable = measurable.measure(Constraints.fixed(width, height))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                placeable.place(rect.left.roundToInt(), rect.top.roundToInt())
+                            }
+                        }.liquidGlassSurface(
+                            shape = RoundedCornerShape(glassCornerRadius),
+                            backdrop = liquidGlassBackdrop,
+                            enabled = true,
+                            blurRadius = 14.dp,
+                            refractionHeight = 14.dp,
+                            refractionAmount = 28.dp,
+                            emphasized = true,
+                            alpha = glassAlpha,
+                        ),
+            )
+        }
         if (!predictiveBack) {
             NavigationBackHandler(enabled = backHandlerEnabled && handlesBack, onBack = state::collapseSoft)
         }

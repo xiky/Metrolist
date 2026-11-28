@@ -49,6 +49,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -119,6 +120,9 @@ import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.segmentedGroupShape
@@ -370,6 +374,8 @@ private fun CompactSettingsHome(
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
 ) {
     val isTv = LocalIsTv.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -380,13 +386,18 @@ private fun CompactSettingsHome(
                 title = {
                     when {
                         host.title != null -> {
-                            Text(host.title, fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight)
+                            Text(
+                                host.title,
+                                fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+                                color = if (liquidGlassEnabled) glassContentColor else Color.Unspecified,
+                            )
                         }
 
                         host.platform != SettingsPlatform.DESKTOP -> {
                             Text(
                                 stringResource(Res.string.settings),
                                 fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+                                color = if (liquidGlassEnabled) glassContentColor else Color.Unspecified,
                             )
                         }
 
@@ -398,12 +409,24 @@ private fun CompactSettingsHome(
                         IconButton(
                             onClick = host.onClose,
                             modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
+                                Modifier
+                                    .padding(start = if (liquidGlassEnabled) 8.dp else 0.dp)
+                                    .then(
+                                        if (liquidGlassEnabled) {
+                                            Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).focusProperties {
+                                        if (isTv) down = contentFocusRequester
+                                    },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(Res.string.back),
+                                tint = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
                 },
@@ -472,6 +495,8 @@ private fun CompactSettingsDetail(
     onRefresh: (() -> Unit)? = null,
 ) {
     val isTv = LocalIsTv.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -479,17 +504,35 @@ private fun CompactSettingsDetail(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(page.title, fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight) },
+                title = {
+                    Text(
+                        page.title,
+                        fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
+                        color = if (liquidGlassEnabled) glassContentColor else Color.Unspecified,
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
                         modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
+                            Modifier
+                                .padding(start = if (liquidGlassEnabled) 8.dp else 0.dp)
+                                .then(
+                                    if (liquidGlassEnabled) {
+                                        Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ).focusProperties {
+                                    if (isTv) down = contentFocusRequester
+                                },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                        Icon(
+                            MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(Res.string.back),
+                            tint = if (liquidGlassEnabled) glassContentColor else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 },
                 colors =
@@ -559,10 +602,11 @@ private fun SettingsNavigationPane(
             ) {
                 registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                     item(group.title) {
+                        val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                         Text(
                             text = group.title,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
                         )
                     }
@@ -960,11 +1004,12 @@ private fun SettingsRootGroup(
     customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = group.title,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
         )
@@ -1007,6 +1052,8 @@ internal fun SettingsNavigationRow(
     },
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = segmentedGroupShape(first, last, pressed)
@@ -1021,13 +1068,19 @@ internal fun SettingsNavigationRow(
                 .heightIn(min = 72.dp)
                 .then(focusModifier(shape))
                 .clip(shape)
-                .background(containerColor)
-                .focusOutline(shape)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = shape, selected = pressed)
+                    } else {
+                        Modifier.background(containerColor)
+                    },
+                ).focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
+        val resolvedIconTint =
+            iconTint ?: if (liquidGlassEnabled) glassContentColor.copy(alpha = 0.80f) else MaterialTheme.colorScheme.onSurfaceVariant
         Box(
             modifier = Modifier.size(iconSize + 8.dp),
             contentAlignment = Alignment.Center,
@@ -1069,6 +1122,7 @@ internal fun SettingsItemGroup(
     horizontalPadding: Dp = 16.dp,
     showHeading: Boolean = true,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
@@ -1078,7 +1132,7 @@ internal fun SettingsItemGroup(
                 Text(
                     text = group.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -1139,11 +1193,23 @@ private fun SettingsItemRow(
         )
         return
     }
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     if (item.control == SettingsControl.CUSTOM) {
+        val customShape = connectedShape(first, last, outer = 20.dp, inner = 5.dp)
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
-            color = MaterialTheme.colorScheme.settingsRowContainerColor(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassItemSurface(shape = customShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            shape = customShape,
+            color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.settingsRowContainerColor(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
                 item.customContent?.invoke(onSettingValueChanged)
@@ -1160,15 +1226,27 @@ private fun SettingsItemRow(
         label = "settingsItemRow",
     )
     val titleColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        when {
+            liquidGlassEnabled -> glassContentColor
+            highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        },
         label = "settingsItemTitle",
     )
     val descriptionColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        when {
+            liquidGlassEnabled -> glassContentColor.copy(alpha = 0.68f)
+            highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
         label = "settingsItemDescription",
     )
     val valueColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+        when {
+            liquidGlassEnabled -> glassContentColor.copy(alpha = 0.82f)
+            highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.primary
+        },
         label = "settingsItemValue",
     )
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -1189,8 +1267,13 @@ private fun SettingsItemRow(
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
                     .clip(shape)
-                    .background(background)
-                    .focusOutline(shape)
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassItemSurface(shape = shape, selected = highlighted || pressed)
+                        } else {
+                            Modifier.background(background)
+                        },
+                    ).focusOutline(shape)
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
                             Modifier.toggleable(
@@ -1336,6 +1419,8 @@ private fun NavigationPaneItem(
     last: Boolean,
     onClick: () -> Unit,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp)
     val background by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         label = "settingsNavigationItem",
@@ -1345,9 +1430,14 @@ private fun NavigationPaneItem(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .clip(connectedShape(first, last, outer = 20.dp, inner = 5.dp))
-                .background(background)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .clip(shape)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = shape, selected = selected)
+                    } else {
+                        Modifier.background(background)
+                    },
+                ).selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

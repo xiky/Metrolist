@@ -150,6 +150,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.constants.QueuePeekHeight
@@ -230,6 +232,11 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.LocalLiquidGlassFallbackOnly
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -1058,7 +1065,17 @@ fun PlayerScreen(
                     }
                 }
 
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+            val videoBackdropFallback = showVideoSurface || (canRenderCanvasThumbnail && renderAnimatedCover)
+            val recordPlayerBackdrop = liquidGlassEnabled && playerContentState.isVisible && !videoBackdropFallback
+            val playerGlassBackdrop =
+                rememberLayerBackdrop {
+                    drawRect(backgroundColor)
+                    drawContent()
+                }
             CompositionLocalProvider(
+                LocalLiquidGlassBackdrop provides if (recordPlayerBackdrop) playerGlassBackdrop else null,
+                LocalLiquidGlassFallbackOnly provides (liquidGlassEnabled && videoBackdropFallback),
                 LocalPlayerTrackArtwork provides trackPresentation.artwork,
                 LocalPlayerArtworkPrefetchUrls provides if (isScreenVisible) artworkPrefetchUrls else emptyList(),
                 LocalPlayerContentActive provides contentActive,
@@ -1076,157 +1093,169 @@ fun PlayerScreen(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .background(backgroundColor),
-                    )
+                                .then(if (recordPlayerBackdrop) Modifier.layerBackdrop(playerGlassBackdrop) else Modifier),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                        )
 
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
-                                PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
-                                    PlayerBlurredArtworkBackground(
-                                        thumbnailUrl = backgroundUrl,
-                                        alpha = 1f,
-                                        isLyricsVisible = uiState.isLyricsVisible,
-                                    )
-                                }
-                            } else if (playerBackground == PlayerBackgroundStyle.LIQUID && currentSong?.displayThumbnail != null &&
-                                !(showFullscreenThumbnailBackground && !uiState.isLyricsVisible && !showVideoSurface)
-                            ) {
-                                LiquidBackground(
-                                    artworkUrl = currentSong.displayThumbnail,
-                                    modifier = Modifier.fillMaxSize(),
-                                    animate = LocalPlayerBackgroundAnimating.current,
-                                )
-                            } else if (uiState.isLyricsVisible) {
-                                LyricsPlayerBackground(
-                                    playerBackground = playerBackground,
-                                    thumbnailUrl = currentSong?.displayThumbnail,
-                                    backgroundColor = backgroundColor,
-                                    gradientColorStops = gradientColorStops,
-                                    alpha = 1f,
-                                    artworkCrossfade = artworkCrossfade,
-                                )
-                            }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
-                                val hasArtwork =
-                                    playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
-                                        playerBackground == PlayerBackgroundStyle.LIQUID
-                                val isLiquid = playerBackground == PlayerBackgroundStyle.LIQUID
-                                if (!hasArtwork || currentSong?.displayThumbnail != null) {
-                                    LyricsContrastScrim(
-                                        backgroundColors =
-                                            if (!hasArtwork) {
-                                                gradientColorStops
-                                                    .map { (_, color) ->
-                                                        Color.Black.copy(alpha = 0.2f).compositeOver(color.compositeOver(backgroundColor))
-                                                    }.ifEmpty { listOf(backgroundColor) }
-                                            } else {
-                                                listOf(backgroundColor)
-                                            },
-                                        artworkUrl = currentSong?.displayThumbnail.takeIf { hasArtwork },
-                                        artworkScrimAlpha = 0.3f,
-                                        artworkWhiteAlpha = 0.12f,
-                                        isLiquid = isLiquid,
-                                        visible = uiState.isLyricsVisible,
-                                        foregroundColor = textBackgroundColor,
-                                    )
-                                }
-                            }
-                            if (!uiState.isLyricsVisible) {
-                                if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
-                                    FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
-                                        FullscreenThumbnailBackground(
-                                            thumbnailUrl = currentSong.displayThumbnail!!,
-                                            playerBackground = playerBackground,
-                                            backgroundColor = backgroundColor,
-                                            gradientColorStops = gradientColorStops,
-                                            alpha = 1f,
-                                            transitionBounds = transitionBounds,
-                                            isLandscape = useLandscapeLayout,
-                                            canvasReady = animatedCoverReady && isArtworkCover,
-                                            canvasKey = currentCanvasLayer?.key,
-                                            canvasTall = currentCanvasLayer?.tall == true,
-                                            artworkCrossfade = artworkCrossfade,
-                                            canvasContent =
-                                                if (renderAnimatedCover && !uiState.isLyricsVisible && isArtworkCover) {
-                                                    { modifier, onFrame ->
-                                                        canvasLayers.Render(
-                                                            current = currentCanvasLayer,
-                                                            playing = true,
-                                                            onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
-                                                            modifier = modifier,
-                                                            onFrame = onFrame,
-                                                        )
-                                                    }
-                                                } else {
-                                                    null
-                                                },
-                                        )
-                                    }
-                                } else if (
-                                    playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK &&
-                                    usesFullscreenThumbnail && showVideoSurface && currentSong?.displayThumbnail != null
-                                ) {
+                        if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
+                                if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                     PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
-                                        BlurredArtworkBackground(
-                                            url = backgroundUrl,
-                                            modifier = Modifier.fillMaxSize(),
-                                            blurRadiusPx = playerBackgroundBlurRadiusPx,
-                                            pendingScrimAlpha = 0.5f,
+                                        PlayerBlurredArtworkBackground(
+                                            thumbnailUrl = backgroundUrl,
+                                            alpha = 1f,
+                                            isLyricsVisible = uiState.isLyricsVisible,
                                         )
                                     }
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxSize()
-                                                .background(Color.Black.copy(alpha = 0.3f)),
-                                    )
-                                }
-
-                                if (
-                                    !showFullscreenThumbnailBackground &&
-                                    gradientColorStops.isNotEmpty() &&
-                                    (
-                                        playerBackground == PlayerBackgroundStyle.GRADIENT ||
-                                            playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT
-                                    )
+                                } else if (playerBackground == PlayerBackgroundStyle.LIQUID && currentSong?.displayThumbnail != null &&
+                                    !(showFullscreenThumbnailBackground && !uiState.isLyricsVisible && !showVideoSurface)
                                 ) {
-                                    val stops =
-                                        rememberAnimatedGradientStops(
-                                            gradientColorStops = gradientColorStops,
-                                            animate = playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT,
-                                        )
-                                    Box(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .drawBehind { drawRect(Brush.verticalGradient(colorStops = stops())) }
-                                            .background(Color.Black.copy(alpha = 0.2f)),
+                                    LiquidBackground(
+                                        artworkUrl = currentSong.displayThumbnail,
+                                        modifier = Modifier.fillMaxSize(),
+                                        animate = LocalPlayerBackgroundAnimating.current,
+                                    )
+                                } else if (uiState.isLyricsVisible) {
+                                    LyricsPlayerBackground(
+                                        playerBackground = playerBackground,
+                                        thumbnailUrl = currentSong?.displayThumbnail,
+                                        backgroundColor = backgroundColor,
+                                        gradientColorStops = gradientColorStops,
+                                        alpha = 1f,
+                                        artworkCrossfade = artworkCrossfade,
                                     )
                                 }
-
-                                if (canRenderCanvasThumbnail && renderAnimatedCover && !showVideoSurface) {
-                                    Box(Modifier.fillMaxSize()) {
-                                        canvasLayers.Render(
-                                            current = currentCanvasLayer,
-                                            playing = true,
-                                            onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
-                                            modifier = Modifier.fillMaxSize(),
+                                if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                                    val hasArtwork =
+                                        playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
+                                            playerBackground == PlayerBackgroundStyle.LIQUID
+                                    val isLiquid = playerBackground == PlayerBackgroundStyle.LIQUID
+                                    if (!hasArtwork || currentSong?.displayThumbnail != null) {
+                                        LyricsContrastScrim(
+                                            backgroundColors =
+                                                if (!hasArtwork) {
+                                                    gradientColorStops
+                                                        .map { (_, color) ->
+                                                            Color.Black
+                                                                .copy(
+                                                                    alpha = 0.2f,
+                                                                ).compositeOver(color.compositeOver(backgroundColor))
+                                                        }.ifEmpty { listOf(backgroundColor) }
+                                                } else {
+                                                    listOf(backgroundColor)
+                                                },
+                                            artworkUrl = currentSong?.displayThumbnail.takeIf { hasArtwork },
+                                            artworkScrimAlpha = 0.3f,
+                                            artworkWhiteAlpha = 0.12f,
+                                            isLiquid = isLiquid,
+                                            visible = uiState.isLyricsVisible,
+                                            foregroundColor = textBackgroundColor,
                                         )
-                                        if (usesCanvasThumbnail) {
-                                            Box(
+                                    }
+                                }
+                                if (!uiState.isLyricsVisible) {
+                                    if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
+                                        FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
+                                            FullscreenThumbnailBackground(
+                                                thumbnailUrl = currentSong.displayThumbnail!!,
+                                                playerBackground = playerBackground,
+                                                backgroundColor = backgroundColor,
+                                                gradientColorStops = gradientColorStops,
+                                                alpha = 1f,
+                                                transitionBounds = transitionBounds,
+                                                isLandscape = useLandscapeLayout,
+                                                canvasReady = animatedCoverReady && isArtworkCover,
+                                                canvasKey = currentCanvasLayer?.key,
+                                                canvasTall = currentCanvasLayer?.tall == true,
+                                                artworkCrossfade = artworkCrossfade,
+                                                canvasContent =
+                                                    if (renderAnimatedCover && !uiState.isLyricsVisible && isArtworkCover) {
+                                                        { modifier, onFrame ->
+                                                            canvasLayers.Render(
+                                                                current = currentCanvasLayer,
+                                                                playing = true,
+                                                                onError = { layer ->
+                                                                    viewModel.retryMusicVideoCanvas(layer.songId, layer.url)
+                                                                },
+                                                                modifier = modifier,
+                                                                onFrame = onFrame,
+                                                            )
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                            )
+                                        }
+                                    } else if (
+                                        playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK &&
+                                        usesFullscreenThumbnail && showVideoSurface && currentSong?.displayThumbnail != null
+                                    ) {
+                                        PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
+                                            BlurredArtworkBackground(
+                                                url = backgroundUrl,
+                                                modifier = Modifier.fillMaxSize(),
+                                                blurRadiusPx = playerBackgroundBlurRadiusPx,
+                                                pendingScrimAlpha = 0.5f,
+                                            )
+                                        }
+                                        Box(
+                                            modifier =
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .background(
-                                                        Brush.verticalGradient(
-                                                            0f to Color.Black.copy(alpha = 0.65f),
-                                                            0.12f to Color.Black.copy(alpha = 0.45f),
-                                                            0.3f to Color.Black.copy(alpha = 0.2f),
-                                                            0.48f to Color.Black.copy(alpha = 0.2f),
-                                                            0.64f to Color.Black.copy(alpha = 0.65f),
-                                                            1f to Color.Black.copy(alpha = 0.8f),
-                                                        ),
-                                                    ),
+                                                    .background(Color.Black.copy(alpha = 0.3f)),
+                                        )
+                                    }
+
+                                    if (
+                                        !showFullscreenThumbnailBackground &&
+                                        gradientColorStops.isNotEmpty() &&
+                                        (
+                                            playerBackground == PlayerBackgroundStyle.GRADIENT ||
+                                                playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT
+                                        )
+                                    ) {
+                                        val stops =
+                                            rememberAnimatedGradientStops(
+                                                gradientColorStops = gradientColorStops,
+                                                animate = playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT,
                                             )
+                                        Box(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .drawBehind { drawRect(Brush.verticalGradient(colorStops = stops())) }
+                                                .background(Color.Black.copy(alpha = 0.2f)),
+                                        )
+                                    }
+
+                                    if (canRenderCanvasThumbnail && renderAnimatedCover && !showVideoSurface) {
+                                        Box(Modifier.fillMaxSize()) {
+                                            canvasLayers.Render(
+                                                current = currentCanvasLayer,
+                                                playing = true,
+                                                onError = { layer -> viewModel.retryMusicVideoCanvas(layer.songId, layer.url) },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                            if (usesCanvasThumbnail) {
+                                                Box(
+                                                    Modifier
+                                                        .fillMaxSize()
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                0f to Color.Black.copy(alpha = 0.65f),
+                                                                0.12f to Color.Black.copy(alpha = 0.45f),
+                                                                0.3f to Color.Black.copy(alpha = 0.2f),
+                                                                0.48f to Color.Black.copy(alpha = 0.2f),
+                                                                0.64f to Color.Black.copy(alpha = 0.65f),
+                                                                1f to Color.Black.copy(alpha = 0.8f),
+                                                            ),
+                                                        ),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1476,6 +1505,7 @@ fun PlayerScreen(
                                                     }
 
                                                     if (showVideoButton && playerType != PlayerType.CLASSIC) {
+                                                        val glassContentColor = MaterialTheme.colorScheme.onSurface
                                                         ButtonGroup(
                                                             overflowIndicator = { menuState ->
                                                                 ButtonGroupDefaults.OverflowIndicator(menuState)
@@ -1490,6 +1520,7 @@ fun PlayerScreen(
                                                             customItem(
                                                                 buttonGroupContent = {
                                                                     val interactionSource = remember { MutableInteractionSource() }
+                                                                    val leadingShapes = staticConnectedLeadingButtonShapes()
                                                                     ToggleButton(
                                                                         interactionSource = interactionSource,
                                                                         checked = songSelected,
@@ -1498,26 +1529,51 @@ fun PlayerScreen(
                                                                             hapticManager.perform(HapticEvent.PRESS)
                                                                             playerConnection?.setVideoMode(false)
                                                                         },
-                                                                        shapes = staticConnectedLeadingButtonShapes(),
+                                                                        shapes = leadingShapes,
                                                                         contentPadding = PaddingValues(0.dp),
                                                                         colors =
-                                                                            ToggleButtonDefaults.colors(
-                                                                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                                checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                                                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                                                                disabledContainerColor =
-                                                                                    MaterialTheme.colorScheme.surfaceVariant,
-                                                                                disabledContentColor =
-                                                                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                            ),
+                                                                            if (liquidGlassEnabled) {
+                                                                                ToggleButtonDefaults.colors(
+                                                                                    containerColor = Color.Transparent,
+                                                                                    contentColor = glassContentColor.copy(alpha = 0.62f),
+                                                                                    checkedContainerColor = Color.Transparent,
+                                                                                    checkedContentColor = glassContentColor,
+                                                                                    disabledContainerColor = Color.Transparent,
+                                                                                    disabledContentColor =
+                                                                                        glassContentColor.copy(alpha = 0.38f),
+                                                                                )
+                                                                            } else {
+                                                                                ToggleButtonDefaults.colors(
+                                                                                    containerColor =
+                                                                                        MaterialTheme.colorScheme.surfaceVariant,
+                                                                                    contentColor =
+                                                                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                                    checkedContainerColor =
+                                                                                        MaterialTheme.colorScheme.primary,
+                                                                                    checkedContentColor =
+                                                                                        MaterialTheme.colorScheme.onPrimary,
+                                                                                    disabledContainerColor =
+                                                                                        MaterialTheme.colorScheme.surfaceVariant,
+                                                                                    disabledContentColor =
+                                                                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                                )
+                                                                            },
                                                                         modifier =
                                                                             Modifier
                                                                                 .size(
                                                                                     width = 46.dp,
                                                                                     height = 40.dp,
                                                                                 ).animateWidth(interactionSource, 12.dp)
-                                                                                .playerControlBlend(),
+                                                                                .then(
+                                                                                    if (liquidGlassEnabled) {
+                                                                                        Modifier.liquidGlassItemSurface(
+                                                                                            shape = leadingShapes.shape,
+                                                                                            selected = songSelected,
+                                                                                        )
+                                                                                    } else {
+                                                                                        Modifier
+                                                                                    },
+                                                                                ).playerControlBlend(),
                                                                     ) {
                                                                         if (isResolvingToSong && LocalPlayerContentActive.current) {
                                                                             LoadingIndicator(
@@ -1571,6 +1627,7 @@ fun PlayerScreen(
                                                             customItem(
                                                                 buttonGroupContent = {
                                                                     val interactionSource = remember { MutableInteractionSource() }
+                                                                    val trailingShapes = staticConnectedTrailingButtonShapes()
                                                                     ToggleButton(
                                                                         interactionSource = interactionSource,
                                                                         checked = isVideoActive,
@@ -1579,26 +1636,51 @@ fun PlayerScreen(
                                                                             hapticManager.perform(HapticEvent.PRESS)
                                                                             playerConnection?.setVideoMode(true)
                                                                         },
-                                                                        shapes = staticConnectedTrailingButtonShapes(),
+                                                                        shapes = trailingShapes,
                                                                         contentPadding = PaddingValues(0.dp),
                                                                         colors =
-                                                                            ToggleButtonDefaults.colors(
-                                                                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                                checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                                                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                                                                disabledContainerColor =
-                                                                                    MaterialTheme.colorScheme.surfaceVariant,
-                                                                                disabledContentColor =
-                                                                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                            ),
+                                                                            if (liquidGlassEnabled) {
+                                                                                ToggleButtonDefaults.colors(
+                                                                                    containerColor = Color.Transparent,
+                                                                                    contentColor = glassContentColor.copy(alpha = 0.62f),
+                                                                                    checkedContainerColor = Color.Transparent,
+                                                                                    checkedContentColor = glassContentColor,
+                                                                                    disabledContainerColor = Color.Transparent,
+                                                                                    disabledContentColor =
+                                                                                        glassContentColor.copy(alpha = 0.38f),
+                                                                                )
+                                                                            } else {
+                                                                                ToggleButtonDefaults.colors(
+                                                                                    containerColor =
+                                                                                        MaterialTheme.colorScheme.surfaceVariant,
+                                                                                    contentColor =
+                                                                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                                    checkedContainerColor =
+                                                                                        MaterialTheme.colorScheme.primary,
+                                                                                    checkedContentColor =
+                                                                                        MaterialTheme.colorScheme.onPrimary,
+                                                                                    disabledContainerColor =
+                                                                                        MaterialTheme.colorScheme.surfaceVariant,
+                                                                                    disabledContentColor =
+                                                                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                                )
+                                                                            },
                                                                         modifier =
                                                                             Modifier
                                                                                 .size(
                                                                                     width = 46.dp,
                                                                                     height = 40.dp,
                                                                                 ).animateWidth(interactionSource, 12.dp)
-                                                                                .playerControlBlend(),
+                                                                                .then(
+                                                                                    if (liquidGlassEnabled) {
+                                                                                        Modifier.liquidGlassItemSurface(
+                                                                                            shape = trailingShapes.shape,
+                                                                                            selected = isVideoActive,
+                                                                                        )
+                                                                                    } else {
+                                                                                        Modifier
+                                                                                    },
+                                                                                ).playerControlBlend(),
                                                                     ) {
                                                                         if (isResolvingToVideo && LocalPlayerContentActive.current) {
                                                                             LoadingIndicator(
@@ -1687,14 +1769,35 @@ fun PlayerScreen(
                                                         shapes = IconButtonDefaults.shapes(shape = CircleShape),
                                                         colors =
                                                             IconButtonDefaults.filledIconButtonColors(
-                                                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                containerColor =
+                                                                    if (liquidGlassEnabled) {
+                                                                        Color.Transparent
+                                                                    } else {
+                                                                        MaterialTheme.colorScheme.surfaceVariant
+                                                                    },
+                                                                contentColor =
+                                                                    if (liquidGlassEnabled) {
+                                                                        MaterialTheme.colorScheme.onSurface
+                                                                    } else {
+                                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                                    },
                                                             ),
                                                         modifier =
                                                             Modifier
                                                                 .align(Alignment.CenterStart)
                                                                 .size(36.dp)
-                                                                .playerControlBlend(),
+                                                                .then(
+                                                                    if (liquidGlassEnabled) {
+                                                                        Modifier.liquidGlassSurface(
+                                                                            shape = CircleShape,
+                                                                            blurRadius = 10.dp,
+                                                                            refractionHeight = 10.dp,
+                                                                            refractionAmount = 20.dp,
+                                                                        )
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                ).playerControlBlend(),
                                                     ) {
                                                         Icon(
                                                             imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
@@ -1720,7 +1823,9 @@ fun PlayerScreen(
                                                                 colors =
                                                                     IconButtonDefaults.filledIconButtonColors(
                                                                         containerColor =
-                                                                            if (castState.isConnected) {
+                                                                            if (liquidGlassEnabled) {
+                                                                                Color.Transparent
+                                                                            } else if (castState.isConnected) {
                                                                                 MaterialTheme.colorScheme.primary
                                                                             } else {
                                                                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -1728,11 +1833,36 @@ fun PlayerScreen(
                                                                         contentColor =
                                                                             if (castState.isConnected) {
                                                                                 MaterialTheme.colorScheme.onPrimary
+                                                                            } else if (liquidGlassEnabled) {
+                                                                                MaterialTheme.colorScheme.onSurface
                                                                             } else {
                                                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                                                             },
                                                                     ),
-                                                                modifier = Modifier.size(36.dp).playerControlBlend(),
+                                                                modifier =
+                                                                    Modifier
+                                                                        .size(36.dp)
+                                                                        .then(
+                                                                            if (liquidGlassEnabled) {
+                                                                                Modifier.liquidGlassSurface(
+                                                                                    shape = CircleShape,
+                                                                                    blurRadius = 10.dp,
+                                                                                    refractionHeight = 10.dp,
+                                                                                    refractionAmount = 20.dp,
+                                                                                    emphasized = castState.isConnected,
+                                                                                    tintColor =
+                                                                                        if (castState.isConnected) {
+                                                                                            MaterialTheme.colorScheme.primary.copy(
+                                                                                                alpha = 0.68f,
+                                                                                            )
+                                                                                        } else {
+                                                                                            null
+                                                                                        },
+                                                                                )
+                                                                            } else {
+                                                                                Modifier
+                                                                            },
+                                                                        ).playerControlBlend(),
                                                             ) {
                                                                 Icon(
                                                                     imageVector =
@@ -2396,11 +2526,26 @@ fun PlayerScreen(
                                     }
                                 },
                             ) {
+                                val portraitQueueGlassShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                                 Surface(
                                     modifier =
-                                        Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
-                                    shape = TopRoundedSurfaceShape(28.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        Modifier
+                                            .fillMaxSize()
+                                            .then(
+                                                if (liquidGlassEnabled) {
+                                                    Modifier.liquidGlassSurface(
+                                                        shape = portraitQueueGlassShape,
+                                                        blurRadius = 20.dp,
+                                                        refractionHeight = 16.dp,
+                                                        refractionAmount = 26.dp,
+                                                        emphasized = true,
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ).blockInput(!queueSheetState.acceptsInput),
+                                    shape = if (liquidGlassEnabled) portraitQueueGlassShape else TopRoundedSurfaceShape(28.dp),
+                                    color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
                                 ) {
                                     Column(modifier = Modifier.fillMaxSize().sheetBackContent()) {
                                         QueueSheetDragHandle(
@@ -2493,9 +2638,26 @@ fun PlayerScreen(
                                 contentAlpha = { 1f },
                                 collapsedContent = {},
                             ) {
+                                val landscapeQueueGlassShape = RoundedCornerShape(28.dp)
                                 Surface(
-                                    modifier = Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
-                                    shape = MaterialTheme.shapes.extraLarge,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .then(
+                                                if (liquidGlassEnabled) {
+                                                    Modifier.liquidGlassSurface(
+                                                        shape = landscapeQueueGlassShape,
+                                                        blurRadius = 20.dp,
+                                                        refractionHeight = 16.dp,
+                                                        refractionAmount = 26.dp,
+                                                        emphasized = true,
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ).blockInput(!queueSheetState.acceptsInput),
+                                    shape = if (liquidGlassEnabled) landscapeQueueGlassShape else MaterialTheme.shapes.extraLarge,
+                                    color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surface,
                                 ) {
                                     Column(Modifier.fillMaxSize().sheetBackContent()) {
                                         QueueSheetDragHandle(Modifier.align(Alignment.CenterHorizontally))

@@ -93,6 +93,8 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -118,6 +120,7 @@ internal fun playerInactiveControlContainerColor(): Color {
 
 @Composable
 fun Modifier.playerControlBlend(): Modifier {
+    if (LocalLiquidGlassEnabled.current) return this
     val playerBackground = Settings.shared.playerBackgroundStyle
     val darkTheme = Settings.shared.getCurrentThemeIsDark()
     return graphicsLayer {
@@ -225,6 +228,8 @@ fun PlayerPrimaryControls(
         }
     val iconSize = if (isCompact) 20.dp else 24.dp
     val loadingText = stringResource(Res.string.loading)
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassSideContentColor = MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = modifier.wrapContentWidth(Alignment.CenterHorizontally),
@@ -238,8 +243,8 @@ fun PlayerPrimaryControls(
             interactionSource = prevInteractionSource,
             colors =
                 ButtonDefaults.filledTonalButtonColors(
-                    containerColor = sideButtonContainerColor.copy(alpha = 0.8f),
-                    contentColor = sideButtonContentColor,
+                    containerColor = if (liquidGlassEnabled) Color.Transparent else sideButtonContainerColor.copy(alpha = 0.8f),
+                    contentColor = if (liquidGlassEnabled) glassSideContentColor else sideButtonContentColor,
                 ),
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
@@ -247,7 +252,18 @@ fun PlayerPrimaryControls(
                     .height(effectiveSideButtonHeight)
                     .pointerHoverIcon(PointerIcon.Hand)
                     .weight(backButtonWeight)
-                    .tvFocusHighlight(sideShape, scale = 1f)
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassSurface(
+                                shape = sideShape,
+                                blurRadius = 12.dp,
+                                refractionHeight = 12.dp,
+                                refractionAmount = 24.dp,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).tvFocusHighlight(sideShape, scale = 1f)
                     .playerControlBlend(),
         ) {
             Icon(MetrolistIcons.Rounded.SkipPrevious, previousText, modifier = Modifier.size(iconSize))
@@ -264,8 +280,8 @@ fun PlayerPrimaryControls(
             interactionSource = playPauseInteractionSource,
             colors =
                 ButtonDefaults.filledTonalButtonColors(
-                    containerColor = centerButtonContainerColor,
-                    contentColor = centerButtonContentColor,
+                    containerColor = if (liquidGlassEnabled) Color.Transparent else centerButtonContainerColor,
+                    contentColor = if (liquidGlassEnabled) glassSideContentColor else centerButtonContentColor,
                 ),
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
@@ -274,8 +290,23 @@ fun PlayerPrimaryControls(
                     .pointerHoverIcon(PointerIcon.Hand)
                     .widthIn(min = minPlayWidth)
                     .weight(playPauseWeight)
-                    .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
                     .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassSurface(
+                                shape = playShape,
+                                blurRadius = 14.dp,
+                                refractionHeight = 16.dp,
+                                refractionAmount = 30.dp,
+                                emphasized = true,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).tvFocusHighlight(
+                        playShape,
+                        scale = 1f,
+                        color = if (liquidGlassEnabled) glassSideContentColor else centerButtonContentColor,
+                    ).then(
                         if (playPauseFocusRequester != null) {
                             Modifier.focusRequester(playPauseFocusRequester)
                         } else {
@@ -369,8 +400,8 @@ fun PlayerPrimaryControls(
             interactionSource = nextInteractionSource,
             colors =
                 ButtonDefaults.filledTonalButtonColors(
-                    containerColor = sideButtonContainerColor.copy(alpha = 0.85f),
-                    contentColor = sideButtonContentColor,
+                    containerColor = if (liquidGlassEnabled) Color.Transparent else sideButtonContainerColor.copy(alpha = 0.85f),
+                    contentColor = if (liquidGlassEnabled) glassSideContentColor else sideButtonContentColor,
                 ),
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             modifier =
@@ -378,7 +409,18 @@ fun PlayerPrimaryControls(
                     .height(effectiveSideButtonHeight)
                     .pointerHoverIcon(PointerIcon.Hand)
                     .weight(nextButtonWeight)
-                    .tvFocusHighlight(sideShape, scale = 1f)
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassSurface(
+                                shape = sideShape,
+                                blurRadius = 12.dp,
+                                refractionHeight = 12.dp,
+                                refractionAmount = 24.dp,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).tvFocusHighlight(sideShape, scale = 1f)
                     .playerControlBlend(),
         ) {
             Icon(MetrolistIcons.Rounded.SkipNext, nextText, modifier = Modifier.size(iconSize))
@@ -444,18 +486,39 @@ fun PlayerLikeShareButtons(
         }
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val buttonColors =
         ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (darkTheme) 0.5f else 1f),
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor =
+                if (liquidGlassEnabled) {
+                    Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (darkTheme) 0.5f else 1f)
+                },
+            contentColor = if (liquidGlassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+            checkedContainerColor =
+                if (liquidGlassEnabled) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                },
+            checkedContentColor =
+                if (liquidGlassEnabled) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                },
         )
     val likeButtonColors =
         ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (liquidGlassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+            checkedContainerColor =
+                if (liquidGlassEnabled) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
             checkedContentColor = MaterialTheme.colorScheme.onPrimary,
         )
 
@@ -471,7 +534,18 @@ fun PlayerLikeShareButtons(
             modifier =
                 Modifier
                     .height(groupHeight)
-                    .playerControlBlend(),
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.liquidGlassSurface(
+                                shape = RoundedCornerShape(50),
+                                blurRadius = 10.dp,
+                                refractionHeight = 10.dp,
+                                refractionAmount = 20.dp,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).playerControlBlend(),
         ) {
             if (!isTv) {
                 customItem(
@@ -479,8 +553,13 @@ fun PlayerLikeShareButtons(
                         val shareShape = ButtonGroupDefaults.connectedLeadingButtonShape
                         Surface(
                             shape = shareShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor =
+                                if (liquidGlassEnabled) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
                             modifier =
                                 Modifier
                                     .size(width = buttonWidth, height = groupHeight)
@@ -607,7 +686,18 @@ fun PlayerLikeShareButtons(
                 modifier =
                     Modifier
                         .size(buttonWidth, groupHeight)
-                        .semantics { contentDescription = moreDesc }
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassSurface(
+                                    shape = RoundedCornerShape(50),
+                                    blurRadius = 10.dp,
+                                    refractionHeight = 10.dp,
+                                    refractionAmount = 20.dp,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).semantics { contentDescription = moreDesc }
                         .navigationPopupSource(),
             ) {
                 Icon(

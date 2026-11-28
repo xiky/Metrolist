@@ -53,6 +53,8 @@ import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -138,6 +140,7 @@ fun VintagePlayerControls(
             horizontalArrangement = if (hasSecondaryControls) Arrangement.SpaceBetween else Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
             val primaryButtonModifier = if (hasSecondaryControls) Modifier.weight(1f, fill = false) else Modifier
 
             if (onShuffleClick != null) {
@@ -147,10 +150,24 @@ fun VintagePlayerControls(
                     enabled = enabled,
                     colors =
                         IconButtonDefaults.iconToggleButtonColors(
-                            contentColor = sideButtonColor.copy(alpha = 0.6f),
+                            contentColor = sideButtonColor.copy(alpha = 0.72f),
                             checkedContentColor = MaterialTheme.colorScheme.primary,
                         ),
-                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                    modifier =
+                        Modifier
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassSurface(
+                                        shape = CircleShape,
+                                        blurRadius = 10.dp,
+                                        refractionHeight = 10.dp,
+                                        refractionAmount = 20.dp,
+                                        emphasized = isShuffled,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ).tvFocusHighlight(CircleShape),
                     shapes = IconButtonDefaults.toggleableShapes(),
                 ) {
                     Icon(
@@ -165,7 +182,21 @@ fun VintagePlayerControls(
                 onClick = { onSkipPrevious?.invoke() },
                 enabled = enabled && onSkipPrevious != null,
                 colors = IconButtonDefaults.iconButtonColors(contentColor = sideButtonColor),
-                modifier = primaryButtonModifier.size(buttonSize).tvFocusHighlight(CircleShape),
+                modifier =
+                    primaryButtonModifier
+                        .size(buttonSize)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassSurface(
+                                    shape = CircleShape,
+                                    blurRadius = 12.dp,
+                                    refractionHeight = 12.dp,
+                                    refractionAmount = 24.dp,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).tvFocusHighlight(CircleShape),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
@@ -184,7 +215,19 @@ fun VintagePlayerControls(
                     primaryButtonModifier
                         .size(playButtonSize)
                         .scale(scale.value)
-                        .tvFocusHighlight(CircleShape)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassSurface(
+                                    shape = CircleShape,
+                                    blurRadius = 12.dp,
+                                    refractionHeight = 14.dp,
+                                    refractionAmount = 28.dp,
+                                    emphasized = true,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).tvFocusHighlight(CircleShape)
                         .then(
                             if (playPauseFocusRequester != null) Modifier.focusRequester(playPauseFocusRequester) else Modifier,
                         ),
@@ -216,7 +259,21 @@ fun VintagePlayerControls(
                 onClick = { onSkipNext?.invoke() },
                 enabled = enabled && onSkipNext != null,
                 colors = IconButtonDefaults.iconButtonColors(contentColor = sideButtonColor),
-                modifier = primaryButtonModifier.size(buttonSize).tvFocusHighlight(CircleShape),
+                modifier =
+                    primaryButtonModifier
+                        .size(buttonSize)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassSurface(
+                                    shape = CircleShape,
+                                    blurRadius = 12.dp,
+                                    refractionHeight = 12.dp,
+                                    refractionAmount = 24.dp,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ).tvFocusHighlight(CircleShape),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(

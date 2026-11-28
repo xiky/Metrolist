@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_favorites
 import com.metrolist.shared.generated.resources.remove_from_favorites
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,11 +64,35 @@ fun PlaylistHeaderActions(
             Spacer(Modifier.weight(1f))
         }
         if (onFavorite != null) {
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+            val glassContentColor = liquidGlassContentColor()
+            val favShapes = ToggleButtonDefaults.shapesFor(buttonHeight).withStaticCorners()
             ToggleButton(
                 checked = isFavorite,
                 onCheckedChange = { onFavorite() },
-                modifier = Modifier.height(buttonHeight).width(48.dp).tvFocusHighlight(CircleShape),
-                shapes = ToggleButtonDefaults.shapesFor(buttonHeight).withStaticCorners(),
+                modifier =
+                    Modifier
+                        .height(buttonHeight)
+                        .width(48.dp)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.liquidGlassItemSurface(shape = favShapes.shape, selected = isFavorite)
+                            } else {
+                                Modifier
+                            },
+                        ).tvFocusHighlight(CircleShape),
+                shapes = favShapes,
+                colors =
+                    if (liquidGlassEnabled) {
+                        ToggleButtonDefaults.colors(
+                            containerColor = Color.Transparent,
+                            contentColor = glassContentColor,
+                            checkedContainerColor = Color.Transparent,
+                            checkedContentColor = glassContentColor,
+                        )
+                    } else {
+                        ToggleButtonDefaults.colors()
+                    },
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Icon(
@@ -89,6 +117,8 @@ internal fun HeaderPlaybackButtons(
     tonalShuffle: Boolean = false,
     enabled: Boolean = true,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val labels = if (playFirst) listOf(playLabel, shuffleLabel) else listOf(shuffleLabel, playLabel)
     val icons =
         if (playFirst) {
@@ -117,25 +147,49 @@ internal fun HeaderPlaybackButtons(
                         } else {
                             ButtonGroupDefaults.connectedTrailingButtonShapes()
                         }.withStaticCorners()
+                    val isTonalButton = tonalShuffle && index == if (playFirst) 1 else 0
                     val buttonModifier =
                         Modifier
                             .weight(1f)
                             .animateWidth(interactionSource, 12.dp)
                             .height(buttonHeight)
-                            .tvFocusHighlight(shapes.shape)
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassItemSurface(shape = shapes.shape, selected = !isTonalButton)
+                                } else {
+                                    Modifier
+                                },
+                            ).tvFocusHighlight(shapes.shape)
                     val buttonShapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape)
                     val content: @Composable RowScope.() -> Unit = {
                         Icon(icons[index], null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
-                    if (tonalShuffle && index == if (playFirst) 1 else 0) {
+                    if (isTonalButton) {
                         FilledTonalButton(
                             onClick = callbacks[index],
                             enabled = enabled,
                             interactionSource = interactionSource,
                             modifier = buttonModifier,
                             shapes = buttonShapes,
+                            colors =
+                                if (liquidGlassEnabled) {
+                                    ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = glassContentColor,
+                                        disabledContainerColor = Color.Transparent,
+                                        disabledContentColor = glassContentColor.copy(alpha = 0.38f),
+                                    )
+                                } else {
+                                    ButtonDefaults.filledTonalButtonColors()
+                                },
+                            elevation =
+                                if (liquidGlassEnabled) {
+                                    ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                } else {
+                                    ButtonDefaults.filledTonalButtonElevation()
+                                },
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             content = content,
                         )
@@ -146,6 +200,23 @@ internal fun HeaderPlaybackButtons(
                             interactionSource = interactionSource,
                             modifier = buttonModifier,
                             shapes = buttonShapes,
+                            colors =
+                                if (liquidGlassEnabled) {
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = glassContentColor,
+                                        disabledContainerColor = Color.Transparent,
+                                        disabledContentColor = glassContentColor.copy(alpha = 0.38f),
+                                    )
+                                } else {
+                                    ButtonDefaults.buttonColors()
+                                },
+                            elevation =
+                                if (liquidGlassEnabled) {
+                                    ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                } else {
+                                    ButtonDefaults.buttonElevation()
+                                },
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             content = content,
                         )

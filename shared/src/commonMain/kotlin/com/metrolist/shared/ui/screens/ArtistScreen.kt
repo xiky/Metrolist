@@ -187,6 +187,9 @@ import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.LocalNavSharedTransitionScope
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -1096,6 +1099,8 @@ private fun ArtistActionRow(
     onMenuClick: (() -> Unit)?,
 ) {
     val compact = size == ArtistActionSize.Compact
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val glassContentColor = liquidGlassContentColor()
     val rowHeight = 48.dp
     val subscribeLabel = stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe)
     val radioLabel = stringResource(Res.string.radio)
@@ -1105,11 +1110,19 @@ private fun ArtistActionRow(
     val density = LocalDensity.current
     val tonalColors = FilledTonalToggleButtonDefaults.colors()
     val subscribeColor by animateColorAsState(
-        if (isSubscribed) MaterialTheme.colorScheme.primary else tonalColors.containerColor,
+        when {
+            liquidGlassEnabled -> Color.Transparent
+            isSubscribed -> MaterialTheme.colorScheme.primary
+            else -> tonalColors.containerColor
+        },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
     val subscribeContentColor by animateColorAsState(
-        if (isSubscribed) MaterialTheme.colorScheme.onPrimary else tonalColors.contentColor,
+        when {
+            liquidGlassEnabled -> glassContentColor
+            isSubscribed -> MaterialTheme.colorScheme.onPrimary
+            else -> tonalColors.contentColor
+        },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
     // BoxWithConstraints composes at the lookahead width; keep ButtonGroup and its menu at that width in both passes.
@@ -1154,12 +1167,22 @@ private fun ArtistActionRow(
                             customItem(
                                 buttonGroupContent = {
                                     val interactionSource = remember { MutableInteractionSource() }
+                                    val subscribeShape = if (isSubscribed) MaterialTheme.shapes.medium else MaterialTheme.shapes.small
                                     Box(Modifier.animateWidth(interactionSource, 12.dp).width(widths.subscribeWidth).height(rowHeight)) {
                                         FilledTonalToggleButton(
                                             checked = isSubscribed,
                                             onCheckedChange = { onSubscribeClick() },
                                             interactionSource = interactionSource,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .then(
+                                                        if (liquidGlassEnabled) {
+                                                            Modifier.liquidGlassItemSurface(shape = subscribeShape, selected = isSubscribed)
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ),
                                             shapes =
                                                 FilledTonalToggleButtonDefaults.shapesFor(rowHeight).copy(
                                                     shape = MaterialTheme.shapes.small,
@@ -1207,8 +1230,30 @@ private fun ArtistActionRow(
                                             Modifier
                                                 .animateWidth(interactionSource, 12.dp)
                                                 .width(if (index == 0) widths.radioWidth else widths.shuffleWidth)
-                                                .height(rowHeight),
+                                                .height(rowHeight)
+                                                .then(
+                                                    if (liquidGlassEnabled) {
+                                                        Modifier.liquidGlassItemSurface(shape = shapes.shape)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ),
                                         shapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
+                                        colors =
+                                            if (liquidGlassEnabled) {
+                                                ButtonDefaults.filledTonalButtonColors(
+                                                    containerColor = Color.Transparent,
+                                                    contentColor = glassContentColor,
+                                                )
+                                            } else {
+                                                ButtonDefaults.filledTonalButtonColors()
+                                            },
+                                        elevation =
+                                            if (liquidGlassEnabled) {
+                                                ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                            } else {
+                                                ButtonDefaults.filledTonalButtonElevation()
+                                            },
                                         contentPadding = PaddingValues(horizontal = if (showLabel) 12.dp else 0.dp),
                                     ) {
                                         Icon(
@@ -1232,8 +1277,34 @@ private fun ArtistActionRow(
                                 Button(
                                     onClick = onPlayAllClick,
                                     interactionSource = interactionSource,
-                                    modifier = Modifier.animateWidth(interactionSource, 12.dp).width(widths.playWidth).height(rowHeight),
+                                    modifier =
+                                        Modifier
+                                            .animateWidth(interactionSource, 12.dp)
+                                            .width(widths.playWidth)
+                                            .height(rowHeight)
+                                            .then(
+                                                if (liquidGlassEnabled) {
+                                                    Modifier.liquidGlassItemSurface(shape = shapes.shape, selected = true)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                     shapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
+                                    colors =
+                                        if (liquidGlassEnabled) {
+                                            ButtonDefaults.buttonColors(
+                                                containerColor = Color.Transparent,
+                                                contentColor = glassContentColor,
+                                            )
+                                        } else {
+                                            ButtonDefaults.buttonColors()
+                                        },
+                                    elevation =
+                                        if (liquidGlassEnabled) {
+                                            ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
+                                        } else {
+                                            ButtonDefaults.buttonElevation()
+                                        },
                                     contentPadding = PaddingValues(0.dp),
                                 ) {
                                     Icon(MetrolistIcons.Default.PlayArrow, stringResource(Res.string.artist_play_all), Modifier.size(32.dp))
@@ -1249,7 +1320,25 @@ private fun ArtistActionRow(
             if (!compact && onMenuClick != null) {
                 FilledTonalIconButton(
                     onClick = onMenuClick,
-                    modifier = Modifier.size(rowHeight).navigationPopupSource(),
+                    modifier =
+                        Modifier
+                            .size(rowHeight)
+                            .then(
+                                if (liquidGlassEnabled) {
+                                    Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ).navigationPopupSource(),
+                    colors =
+                        if (liquidGlassEnabled) {
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = glassContentColor,
+                            )
+                        } else {
+                            IconButtonDefaults.filledTonalIconButtonColors()
+                        },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.artist_actions), modifier = Modifier.size(24.dp))

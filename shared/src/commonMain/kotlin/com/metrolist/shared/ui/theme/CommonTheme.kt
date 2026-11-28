@@ -176,6 +176,83 @@ fun ColorScheme.pureBlack() =
         surfaceVariant = Color.Black,
     )
 
+fun ColorScheme.liquidGlassNeutral(
+    darkTheme: Boolean,
+    pureBlack: Boolean = false,
+): ColorScheme {
+    val neutral =
+        if (darkTheme) {
+            copy(
+                primary = Color(0xFFF5F5F7),
+                onPrimary = Color(0xFF111111),
+                primaryContainer = Color(0xFF2C2E36),
+                onPrimaryContainer = Color(0xFFF5F5F7),
+                secondary = Color(0xFFD1D3DA),
+                onSecondary = Color(0xFF111111),
+                secondaryContainer = Color(0xFF262830),
+                onSecondaryContainer = Color(0xFFF5F5F7),
+                tertiary = Color(0xFFB5B8C2),
+                onTertiary = Color(0xFF111111),
+                tertiaryContainer = Color(0xFF262830),
+                onTertiaryContainer = Color(0xFFF5F5F7),
+                background = Color(0xFF0E0F12),
+                onBackground = Color(0xFFF5F5F7),
+                surface = Color(0xFF0E0F12),
+                onSurface = Color(0xFFF5F5F7),
+                surfaceVariant = Color(0xFF23252B),
+                onSurfaceVariant = Color(0xFFA0A3AD),
+                surfaceTint = Color.Transparent,
+                surfaceDim = Color(0xFF0A0B0D),
+                surfaceBright = Color(0xFF24262B),
+                surfaceContainerLowest = Color(0xFF090A0C),
+                surfaceContainerLow = Color(0xFF141519),
+                surfaceContainer = Color(0xFF1B1C21),
+                surfaceContainerHigh = Color(0xFF23252B),
+                surfaceContainerHighest = Color(0xFF2C2E36),
+                outline = Color(0xFF6B6E78),
+                outlineVariant = Color(0xFF2E3038),
+                inverseSurface = Color(0xFFF2F3F7),
+                inverseOnSurface = Color(0xFF111111),
+                inversePrimary = Color(0xFF1C1C1E),
+            )
+        } else {
+            copy(
+                primary = Color(0xFF1C1C1E),
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFFE5E7EE),
+                onPrimaryContainer = Color(0xFF111111),
+                secondary = Color(0xFF3A3A3C),
+                onSecondary = Color.White,
+                secondaryContainer = Color(0xFFE8EAF0),
+                onSecondaryContainer = Color(0xFF1C1C1E),
+                tertiary = Color(0xFF48484A),
+                onTertiary = Color.White,
+                tertiaryContainer = Color(0xFFE5E7EE),
+                onTertiaryContainer = Color(0xFF1C1C1E),
+                background = Color(0xFFF2F3F7),
+                onBackground = Color(0xFF111111),
+                surface = Color(0xFFF2F3F7),
+                onSurface = Color(0xFF111111),
+                surfaceVariant = Color(0xFFE8EAF0),
+                onSurfaceVariant = Color(0xFF5A5C64),
+                surfaceTint = Color.Transparent,
+                surfaceDim = Color(0xFFE6E8EE),
+                surfaceBright = Color.White,
+                surfaceContainerLowest = Color.White,
+                surfaceContainerLow = Color(0xFFF6F7FA),
+                surfaceContainer = Color(0xFFECEEF3),
+                surfaceContainerHigh = Color(0xFFE5E7EE),
+                surfaceContainerHighest = Color(0xFFDCDFE8),
+                outline = Color(0xFF8E9099),
+                outlineVariant = Color(0xFFD5D8E0),
+                inverseSurface = Color(0xFF1C1C1E),
+                inverseOnSurface = Color(0xFFF5F5F7),
+                inversePrimary = Color(0xFFF5F5F7),
+            )
+        }
+    return if (darkTheme && pureBlack) neutral.pureBlack() else neutral
+}
+
 expect class ThemeColorExtractor() {
     fun extractSeedColor(image: Any): Color
 

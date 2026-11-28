@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -30,6 +31,9 @@ import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -94,10 +98,21 @@ fun CollectionInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val cardShape = collectionInfoCardShape()
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = collectionInfoCardShape(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = cardShape)
+                    } else {
+                        Modifier
+                    },
+                ),
+        shape = cardShape,
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(16.dp), content = content)
     }
@@ -109,15 +124,25 @@ fun DetailBackButton(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     IconButton(
         onClick = onBackClick,
-        modifier = modifier.padding(start = 8.dp, top = 8.dp).tvFocusHighlight(CircleShape),
+        modifier =
+            modifier
+                .padding(start = 8.dp, top = 8.dp)
+                .then(
+                    if (liquidGlassEnabled) {
+                        Modifier.liquidGlassItemSurface(shape = CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ).tvFocusHighlight(CircleShape),
         shapes = IconButtonDefaults.shapes(),
     ) {
         Icon(
             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(Res.string.go_back),
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -145,6 +170,7 @@ fun CollectionHeaderNavigation(
                 }
                 DetailBackButton(onBackClick)
                 if (onMoreOptions != null) {
+                    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
                     IconButton(
                         onClick = onMoreOptions,
                         modifier =
@@ -152,11 +178,21 @@ fun CollectionHeaderNavigation(
                                 .align(
                                     Alignment.TopEnd,
                                 ).padding(end = 8.dp, top = 8.dp)
-                                .tvFocusHighlight(CircleShape)
+                                .then(
+                                    if (liquidGlassEnabled) {
+                                        Modifier.liquidGlassItemSurface(shape = CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ).tvFocusHighlight(CircleShape)
                                 .navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                        Icon(
+                            MetrolistIcons.Default.MoreVert,
+                            stringResource(Res.string.more_options),
+                            tint = if (liquidGlassEnabled) liquidGlassContentColor() else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
             }

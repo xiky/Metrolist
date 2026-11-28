@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -29,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -36,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalLiquidGlassEnabled
+import com.metrolist.shared.ui.theme.liquidGlassContentColor
+import com.metrolist.shared.ui.theme.liquidGlassItemSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 
 private val FabScrollDistance = 48.dp
@@ -146,6 +152,7 @@ fun ScrollingAddButton(
     content: @Composable () -> Unit = {},
 ) {
     val isTv = LocalIsTv.current
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
     val labelSpatial = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
@@ -156,14 +163,36 @@ fun ScrollingAddButton(
         enter = fadeIn(effects) + slideInVertically(spatial) { it / 2 },
         exit = fadeOut(effects) + slideOutVertically(spatial) { it / 2 },
     ) {
+        val fabShape = if (liquidGlassEnabled) CircleShape else FloatingActionButtonDefaults.shape
         Box {
             FloatingActionButton(
                 onClick = onClick,
                 modifier =
                     Modifier
-                        .navigationPopupSource(
-                            FloatingActionButtonDefaults.shape,
-                        ).tvFocusHighlight(FloatingActionButtonDefaults.shape),
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier
+                                    .shadow(10.dp, CircleShape)
+                                    .liquidGlassItemSurface(shape = CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ).navigationPopupSource(fabShape)
+                        .tvFocusHighlight(fabShape),
+                shape = fabShape,
+                containerColor = if (liquidGlassEnabled) Color.Transparent else FloatingActionButtonDefaults.containerColor,
+                contentColor =
+                    if (liquidGlassEnabled) {
+                        liquidGlassContentColor()
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                elevation =
+                    if (liquidGlassEnabled) {
+                        FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+                    } else {
+                        FloatingActionButtonDefaults.elevation()
+                    },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),
